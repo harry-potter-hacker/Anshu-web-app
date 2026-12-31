@@ -1,0 +1,55 @@
+name: Audio Studio TTS Worker
+
+on:
+  repository_dispatch:
+    types: [generate_tts_episode]
+
+env:
+  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "false"
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg & requests
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir requests
+
+      - name: Restore previous chunk checkpoint (if any)
+        id: restore_ckpt
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: tts-ckpt-${{ github.event.client_payload.job_id }}
+          path: /tmp/ckpt_${{ github.event.client_payload.job_id }}
+
+      - name: Run TTS episode worker
+        id: worker
+        env:
+          PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+          CKPT_DIR: /tmp/ckpt_${{ github.event.client_payload.job_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          WORKER_CALLBACK_SECRET: ${{ secrets.WORKER_CALLBACK_SECRET }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          LOG_CHANNEL_ID: ${{ secrets.LOG_CHANNEL_ID }}
+        run: python worker/generate_job.py
+
+      - name: Save chunk checkpoint for next run
+        if: steps.worker.outputs.handoff == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-ckpt-${{ github.event.client_payload.job_id }}
+          path: /tmp/ckpt_${{ github.event.client_payload.job_id }}/chunks
+          retention-days: 1
