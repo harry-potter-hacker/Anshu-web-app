@@ -20,7 +20,7 @@ BOT_TOKEN = os.environ["TG_BOT_TOKEN"]
 LOG_CHANNEL_ID = os.environ["LOG_CHANNEL_ID"]
 
 DEFAULT_CHUNK_SIZE = 480
-MAX_CHUNKS_PER_EPISODE = 40
+DEFAULT_MAX_CHUNKS = 40
 SOFT_LIMIT_SECONDS = 12.5 * 60
 MAX_WAIT_NO_KEY_SECONDS = 180
 
@@ -45,8 +45,8 @@ def set_github_output(name: str, value: str):
 
 
 def split_chunks(text: str, size: int, max_chunks: int):
-    size = max(1, min(int(size or DEFAULT_CHUNK_SIZE), DEFAULT_CHUNK_SIZE))
-    max_chunks = max(1, min(int(max_chunks or MAX_CHUNKS_PER_EPISODE), MAX_CHUNKS_PER_EPISODE))
+    size = max(1, int(size or DEFAULT_CHUNK_SIZE))
+    max_chunks = max(1, int(max_chunks or DEFAULT_MAX_CHUNKS))
     text = re.sub(r"\s+", " ", text).strip()
     parts = []
     while text and len(parts) < max_chunks:
@@ -221,7 +221,7 @@ def main():
     chunks = split_chunks(
         PAYLOAD["text"],
         PAYLOAD.get("chunk_size", DEFAULT_CHUNK_SIZE),
-        PAYLOAD.get("max_chunks", MAX_CHUNKS_PER_EPISODE),
+        PAYLOAD.get("max_chunks", DEFAULT_MAX_CHUNKS),
     )
     total = len(chunks)
     start_idx = max(1, int(PAYLOAD.get("start_chunk", 1)))
