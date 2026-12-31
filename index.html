@@ -40,7 +40,6 @@ main{width:100%;max-width:460px;display:flex;flex-direction:column}
 [hidden]{display:none !important}
 a{color:var(--accent-3);text-decoration:none}
 
-/* Brand & Topbar */
 .topbar{
   display:flex;
   align-items:center;
@@ -68,12 +67,10 @@ a{color:var(--accent-3);text-decoration:none}
   cursor:pointer;
 }
 
-/* Login Typography */
 h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.12}
 h2{margin:24px 0 12px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 p.sub{margin:0 0 24px;color:var(--muted);font-size:14.5px}
 
-/* Toggle Tabs */
 .tabs{
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -94,7 +91,6 @@ p.sub{margin:0 0 24px;color:var(--muted);font-size:14.5px}
 }
 .tabs button[aria-pressed=true]{background:#1b1b26;color:var(--ink);font-weight:600}
 
-/* Forms */
 label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 7px;color:#e4e4ec}
 .field{
   display:flex;align-items:center;gap:10px;
@@ -133,7 +129,6 @@ button.primary:disabled{opacity:.5;cursor:not-allowed}
   font-size:13px;display:flex;gap:10px;align-items:flex-start;
 }
 
-/* Telegram Banner */
 .tg-banner{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:12px 14px;border-radius:12px;
@@ -147,7 +142,6 @@ button.primary:disabled{opacity:.5;cursor:not-allowed}
   font-weight:600;white-space:nowrap;font-size:12px;
 }
 
-/* Hero Card (Screenshot theme) */
 .hero{
   background:
     radial-gradient(circle at 85% 0%,rgba(168,85,247,.28),transparent 55%),
@@ -175,7 +169,6 @@ button.primary:disabled{opacity:.5;cursor:not-allowed}
 .dot.g{background:var(--ok)}
 .dot.o{background:var(--warn)}
 
-/* Episode Processing Cards */
 #epList{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
 .ep{
   background:var(--surface);
@@ -194,7 +187,6 @@ button.primary:disabled{opacity:.5;cursor:not-allowed}
 details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
 
-/* Authorized Voices Grid */
 .voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .vcard{
   background:var(--surface);
@@ -208,7 +200,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
 .vcard .vname{font-size:13.5px;font-weight:600}
 .vcard .vmeta{font-size:11.5px;color:var(--muted);margin-top:2px}
 
-/* Admin Lists */
 .adm-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
 .adm-item{
   background:var(--surface);border:1px solid var(--line);
@@ -219,13 +210,10 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
 .chk input{width:auto}
 
 .status{margin-top:12px;text-align:center;font-size:13px;color:var(--accent-3);min-height:18px}
-.footer{margin-top:auto;padding-top:28px;text-align:center;font-size:12px;color:var(--muted)}
-.footer a{color:var(--muted)}
 </style>
 </head>
 <body>
 
-<!-- ==================== 1. LOGIN VIEW ==================== -->
 <main id="login">
   <div class="topbar">
     <div class="brand-icon">
@@ -263,7 +251,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
   </form>
 </main>
 
-<!-- ==================== 2. USER DASHBOARD ==================== -->
 <main id="app" hidden>
   <div class="topbar">
     <div class="brand-icon">
@@ -278,7 +265,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     <a href="https://t.me/TeamDoraAudioStudio_BOT?start=audiostudio" target="_blank" rel="noopener">Start Bot</a>
   </div>
 
-  <!-- Hero Summary Card -->
   <section class="hero">
     <div class="eyebrow">Your workspace</div>
     <h1>Voice Studio</h1>
@@ -299,11 +285,9 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     </div>
   </section>
 
-  <!-- Authorized Voices -->
   <h2>Authorized voices</h2>
   <div class="voice-grid" id="voiceGrid"></div>
 
-  <!-- Quick Upload & Live Processing -->
   <h2>Episodes (.txt)</h2>
   <input id="files" type="file" accept=".txt,text/plain" multiple>
   <ul id="epList"></ul>
@@ -312,7 +296,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
   <div id="userStatus" class="status"></div>
 </main>
 
-<!-- ==================== 3. ADMIN PANEL ==================== -->
 <main id="admin" hidden>
   <div class="topbar">
     <div class="brand-icon">
@@ -329,7 +312,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     <button type="button" data-atab="settings" aria-pressed="false">System</button>
   </div>
 
-  <!-- Users & Membership -->
   <section id="atab-users">
     <label for="admUserEmail">User Email</label>
     <input id="admUserEmail" type="email" value="creator@example.com">
@@ -363,7 +345,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     <button class="primary" type="button" id="saveUserBtn">Save User & Permissions</button>
   </section>
 
-  <!-- Voice Catalog -->
   <section id="atab-voices" hidden>
     <label for="vId">Voice Reference ID (Fish Audio)</label>
     <input id="vId" type="text" placeholder="reference_id">
@@ -374,7 +355,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     <ul class="adm-list" id="admVoiceList"></ul>
   </section>
 
-  <!-- Workers & Key Pool -->
   <section id="atab-keys" hidden>
     <label for="kLabel">Key Label</label>
     <input id="kLabel" type="text" placeholder="Friend Key #1">
@@ -399,7 +379,6 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
     <ul class="adm-list" id="admKeyList"></ul>
   </section>
 
-  <!-- System Settings -->
   <section id="atab-settings" hidden>
     <label for="sMaxWorkers">Max Total Workers (Global Cap)</label>
     <input id="sMaxWorkers" type="number" min="1" max="32" value="12">
@@ -418,9 +397,8 @@ summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
 </main>
 
 <script>
-// Toggle this to false when your Cloudflare Worker is live
-const DEMO_MODE = true;
-const WORKER_URL = 'https://your-worker.workers.dev';
+const DEMO_MODE = false;
+const WORKER_URL = 'https://audiostudio.team-dora.workers.dev';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -431,7 +409,6 @@ let selectedVoice = 'hindi_male';
 let episodes = [];
 let pollTimer = null;
 
-// Initial voices (in live mode loaded from /api/admin/overview or user profile)
 let voices = [
   { id: 'hindi_male', label: 'Hindi Male (Deep)', meta: 'Active · Storyteller', active: true },
   { id: 'hindi_female', label: 'Hindi Female (Warm)', meta: 'Active · Narration', active: true }
@@ -441,7 +418,6 @@ let keys = [
   { label: 'Friend Key #2', workers: 3, active: true, state: 'healthy' }
 ];
 
-// Login role tabs
 document.querySelectorAll('[data-role]').forEach(btn => {
   btn.onclick = () => {
     role = btn.dataset.role;
@@ -449,7 +425,6 @@ document.querySelectorAll('[data-role]').forEach(btn => {
   };
 });
 
-// Admin section tabs
 document.querySelectorAll('[data-atab]').forEach(btn => {
   btn.onclick = () => {
     const t = btn.dataset.atab;
@@ -464,7 +439,6 @@ $('togglePass').onclick = () => {
   $('togglePass').textContent = isPass ? 'Hide' : 'Show';
 };
 
-// Render voice cards & admin voice checkboxes
 function renderVoices() {
   const grid = $('voiceGrid');
   grid.replaceChildren();
@@ -543,7 +517,6 @@ $('files').onchange = async e => {
   }
 };
 
-// Login
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
   $('loginErr').textContent = '';
@@ -580,7 +553,6 @@ function logout() {
   $('login').hidden = false;
 }
 
-// Generate & Send
 $('generateBtn').onclick = async () => {
   if (!episodes.length) return;
   $('generateBtn').disabled = true;
@@ -611,7 +583,6 @@ $('generateBtn').onclick = async () => {
     return;
   }
 
-  // Real API mode
   const jobIds = [];
   for (const ep of episodes) {
     const text = ep.area.value.trim();
@@ -674,7 +645,6 @@ function startPolling(jobIds) {
   pollTimer = setInterval(tick, 2500);
 }
 
-// Admin Actions
 $('saveUserBtn').onclick = () => {
   $('admStatus').textContent = `Saved permissions & Telegram ID for ${$('admUserEmail').value}.`;
 };
