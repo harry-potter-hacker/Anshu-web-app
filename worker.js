@@ -134,6 +134,40 @@ async function saveJob(env, job) {
   }
 }
 
+async function triggerWorkflow(env, job) {
+  if (!env.GITHUB_TOKEN) {
+    return { ok: false, status: 0, error: "GITHUB_TOKEN missing" };
+  }
+
+  const repo = env.GITHUB_REPO || "harry-potter-hacker/Anshu-web-app";
+  const workflow = env.GITHUB_WORKFLOW || "generate.yml";
+  const ref = env.GITHUB_REF || "main";
+
+  const res = await fetch(
+    `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "audiostudio-worker",
+      },
+      body: JSON.stringify({
+        ref,
+        inputs: {
+          job_id: String(job.id),
+          episode_name: String(job.episode_name),
+          voice: String(job.voice),
+        },
+      }),
+    }
+  );
+
+  const errText = res.ok ? "" : await res.text().catch(() => "");
+  return { ok: res.ok, status: res.status, error: errText };
+}
+
 async function handleTelegramWebhook(request, env, ctx) {
   if (env.TELEGRAM_WEBHOOK_SECRET) {
     const headerSecret = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -276,7 +310,55 @@ async function handleCreateUser(request, env) {
   return jsonResponse({ ok: true, id: data.id, email, role }, 201);
 }
 
-async function handleJobsPost(request, env) {
+async function handleSetUserPassword(request, env) {
+  const session = await verifySupabaseToken(getBearerToken(request), env);
+  if (!session || session.role !== "admin") {
+    return jsonResponse({ error: "Admin access required" }, 403);
+  }
+
+  const body = await readJson(request);
+  const email = String(body?.email || "").trim().toLowerCase();
+  const password = String(body?.password || "");
+
+  if (!email || password.length < 6) {
+    return jsonResponse({ error: "Valid email and 6+ character password required" }, 400);
+  }
+
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !serviceKey) {
+    return jsonResponse({ error: "SUPABASE_SERVICE_ROLE_KEY missing in Worker" }, 500);
+  }
+
+  const headers = {
+    "Content-Type": "application/json",
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+  };
+
+  const listRes = await fetch(`${base}/auth/v1/admin/users?page=1&per_page=1000`, { headers });
+  const listData = await listRes.json().catch(() => ({}));
+  const users = Array.isArray(listData?.users) ? listData.users : [];
+  const target = users.find(u => String(u.email || "").toLowerCase() === email);
+  if (!target?.id) {
+    return jsonResponse({ error: "User not found in Supabase Auth" }, 404);
+  }
+
+  const updRes = await fetch(`${base}/auth/v1/admin/users/${encodeURIComponent(target.id)}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ password }),
+  });
+
+  const updData = await updRes.json().catch(() => ({}));
+  if (!updRes.ok) {
+    return jsonResponse({ error: updData.msg || updData.error_description || "Password update failed" }, updRes.status);
+  }
+
+  return jsonResponse({ ok: true, email, id: target.id });
+}
+
+async function handleJobsPost(request, env, ctx) {
   const session = await verifySupabaseToken(getBearerToken(request), env);
   if (!session) return jsonResponse({ error: "Unauthorized" }, 401);
 
@@ -300,7 +382,22 @@ async function handleJobsPost(request, env) {
   };
 
   await saveJob(env, job);
-  return jsonResponse({ job_id: jobId, status: job.status }, 202);
+  const dispatch = await triggerWorkflow(env, job);
+  if (!dispatch.ok) {
+    job.log = `Queued (workflow trigger failed: ${dispatch.status || "no token"})`;
+    ctx.waitUntil(saveJob(env, job));
+  }
+
+  return jsonResponse(
+    {
+      job_id: jobId,
+      status: job.status,
+      workflow_dispatched: dispatch.ok,
+      workflow_status: dispatch.status,
+      workflow_error: dispatch.error || undefined,
+    },
+    202
+  );
 }
 
 async function handleJobsGet(request, env) {
@@ -427,8 +524,12 @@ export default {
       return handleCreateUser(request, env);
     }
 
+    if (path === "/api/admin/users/password" && request.method === "POST") {
+      return handleSetUserPassword(request, env);
+    }
+
     if (path === "/api/jobs" && request.method === "POST") {
-      return handleJobsPost(request, env);
+      return handleJobsPost(request, env, ctx);
     }
 
     if (path === "/api/jobs" && request.method === "GET") {
