@@ -25,25 +25,6 @@ function getBearerToken(request) {
   return match ? match[1].trim() : "";
 }
 
-function parseToken(token) {
-  if (!token) return null;
-  try {
-    const decoded = atob(token);
-    const parts = decoded.split(":");
-    if (parts.length < 2) return null;
-    const role = parts[0];
-    const email = parts.slice(1, -1).join(":") || parts[1];
-    if (role !== "admin" && role !== "user") return null;
-    return { role, email };
-  } catch {
-    return null;
-  }
-}
-
-function makeToken(role, email) {
-  return btoa(`${role}:${email}:${Date.now()}`);
-}
-
 async function readJson(request) {
   try {
     return await request.json();
@@ -52,17 +33,83 @@ async function readJson(request) {
   }
 }
 
+function supabaseKey(env) {
+  return env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || "";
+}
+
+async function verifySupabaseToken(token, env) {
+  if (!token || !env.SUPABASE_URL) return null;
+  const apiKey = supabaseKey(env);
+  if (!apiKey) return null;
+
+  const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/auth/v1/user`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: apiKey,
+    },
+  });
+  if (!res.ok) return null;
+  const user = await res.json().catch(() => null);
+  if (!user?.id) return null;
+
+  const profile = await fetchUserProfile(env, user.id, user.email);
+  const role = normalizeRole(profile?.role || user.user_metadata?.role || user.app_metadata?.role);
+  if (profile && profile.is_active === false) return null;
+
+  return {
+    id: user.id,
+    email: (user.email || "").toLowerCase(),
+    role,
+    profile,
+  };
+}
+
+function normalizeRole(val) {
+  const r = String(val || "").trim().toLowerCase();
+  return r === "admin" ? "admin" : "user";
+}
+
+async function fetchUserProfile(env, userId, email) {
+  if (!env.SUPABASE_URL) return null;
+  const apiKey = supabaseKey(env);
+  if (!apiKey) return null;
+
+  const base = env.SUPABASE_URL.replace(/\/+$/, "");
+  const headers = {
+    apikey: apiKey,
+    Authorization: `Bearer ${apiKey}`,
+  };
+
+  for (const table of ["profiles", "users"]) {
+    const query = userId
+      ? `id=eq.${encodeURIComponent(userId)}`
+      : `email=eq.${encodeURIComponent(String(email || "").toLowerCase())}`;
+    const res = await fetch(`${base}/rest/v1/${table}?${query}&select=*&limit=1`, { headers });
+    if (!res.ok) continue;
+    const rows = await res.json().catch(() => []);
+    if (Array.isArray(rows) && rows.length > 0) return rows[0];
+  }
+  return null;
+}
+
 async function loadKeys(env) {
+  if (env.SUPABASE_URL && supabaseKey(env)) {
+    const base = env.SUPABASE_URL.replace(/\/+$/, "");
+    const headers = {
+      apikey: supabaseKey(env),
+      Authorization: `Bearer ${supabaseKey(env)}`,
+    };
+    const res = await fetch(`${base}/rest/v1/api_keys?select=*`, { headers });
+    if (res.ok) {
+      const rows = await res.json().catch(() => null);
+      if (Array.isArray(rows)) return rows;
+    }
+  }
   if (env.STUDIO_KV) {
     const raw = await env.STUDIO_KV.get("fish_keys");
     if (raw) {
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(raw); } catch { return []; }
     }
-    return [];
   }
   return MEM_STORE.keys;
 }
@@ -118,10 +165,7 @@ async function handleTelegramWebhook(request, env, ctx) {
       fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: replyText,
-        }),
+        body: JSON.stringify({ chat_id: chatId, text: replyText }),
       })
     );
   }
@@ -131,62 +175,73 @@ async function handleTelegramWebhook(request, env, ctx) {
 
 async function handleLogin(request, env) {
   const body = await readJson(request);
-  if (!body) {
-    return jsonResponse({ error: "Invalid JSON body" }, 400);
-  }
+  if (!body) return jsonResponse({ error: "Invalid JSON body" }, 400);
 
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
-  const requestedRole = body.role === "admin" ? "admin" : "user";
+  const requestedRole = normalizeRole(body.role);
 
   if (!email || !password) {
     return jsonResponse({ error: "Email and password are required" }, 400);
   }
 
-  const adminEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
-  const adminPassword = String(env.ADMIN_PASSWORD || "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const apiKey = supabaseKey(env);
 
-  if (requestedRole === "admin") {
-    if (!adminEmail || !adminPassword) {
-      return jsonResponse({ error: "Admin credentials not configured in Worker secrets" }, 500);
-    }
-    if (email !== adminEmail || password !== adminPassword) {
-      return jsonResponse({ error: "Invalid admin credentials" }, 401);
-    }
-    return jsonResponse({
-      access_token: makeToken("admin", email),
-      role: "admin",
-      email,
-    });
+  if (!base || !apiKey) {
+    return jsonResponse({ error: "SUPABASE_URL or Supabase key missing in Worker" }, 500);
   }
 
-  const userEmail = String(env.USER_EMAIL || "").trim().toLowerCase();
-  const userPassword = String(env.USER_PASSWORD || "");
+  const authRes = await fetch(`${base}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: apiKey,
+    },
+    body: JSON.stringify({ email, password }),
+  });
 
-  if (userEmail && userPassword) {
-    if (email !== userEmail || password !== userPassword) {
-      return jsonResponse({ error: "Invalid user credentials" }, 401);
-    }
+  const authData = await authRes.json().catch(() => ({}));
+  if (!authRes.ok || !authData.access_token) {
+    return jsonResponse(
+      { error: authData.error_description || authData.msg || "Invalid email or password" },
+      401
+    );
+  }
+
+  const user = authData.user || {};
+  const profile = await fetchUserProfile(env, user.id, email);
+  if (profile && profile.is_active === false) {
+    return jsonResponse({ error: "Account is inactive" }, 403);
+  }
+
+  const adminEnvEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const actualRole = normalizeRole(
+    profile?.role ||
+      user.user_metadata?.role ||
+      user.app_metadata?.role ||
+      (adminEnvEmail && email === adminEnvEmail ? "admin" : "user")
+  );
+
+  if (requestedRole === "admin" && actualRole !== "admin") {
+    return jsonResponse({ error: "Admin access denied for this account" }, 403);
   }
 
   return jsonResponse({
-    access_token: makeToken("user", email),
-    role: "user",
+    access_token: authData.access_token,
+    role: actualRole,
     email,
+    user_id: user.id || null,
   });
 }
 
 async function handleJobsPost(request, env) {
-  const session = parseToken(getBearerToken(request));
-  if (!session) {
-    return jsonResponse({ error: "Unauthorized" }, 401);
-  }
+  const session = await verifySupabaseToken(getBearerToken(request), env);
+  if (!session) return jsonResponse({ error: "Unauthorized" }, 401);
 
   const body = await readJson(request);
   const text = String(body?.text || "").trim();
-  if (!text) {
-    return jsonResponse({ error: "Episode text is required" }, 400);
-  }
+  if (!text) return jsonResponse({ error: "Episode text is required" }, 400);
 
   const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const totalChunks = Math.max(1, Math.ceil(text.length / 500));
@@ -208,14 +263,14 @@ async function handleJobsPost(request, env) {
 }
 
 async function handleJobsGet(request, env) {
-  const session = parseToken(getBearerToken(request));
-  if (!session) {
-    return jsonResponse({ error: "Unauthorized" }, 401);
-  }
+  const session = await verifySupabaseToken(getBearerToken(request), env);
+  if (!session) return jsonResponse({ error: "Unauthorized" }, 401);
 
   const url = new URL(request.url);
-  const idsParam = String(url.searchParams.get("ids") || "");
-  const ids = idsParam.split(",").map(s => s.trim()).filter(Boolean);
+  const ids = String(url.searchParams.get("ids") || "")
+    .split(",")
+    .map(s => s.trim())
+    .filter(Boolean);
 
   const jobs = [];
   for (const id of ids) {
@@ -226,7 +281,7 @@ async function handleJobsGet(request, env) {
 }
 
 async function handleBulkKeys(request, env) {
-  const session = parseToken(getBearerToken(request));
+  const session = await verifySupabaseToken(getBearerToken(request), env);
   if (!session || session.role !== "admin") {
     return jsonResponse({ error: "Admin access required" }, 403);
   }
@@ -237,9 +292,7 @@ async function handleBulkKeys(request, env) {
     .map(s => s.trim())
     .filter(Boolean);
 
-  if (!rawLines.length) {
-    return jsonResponse({ error: "No API keys provided" }, 400);
-  }
+  if (!rawLines.length) return jsonResponse({ error: "No API keys provided" }, 400);
 
   const workersPerKey = Math.max(1, Math.min(8, Number(body?.workers_per_key) || 2));
   const active = Boolean(body?.active ?? true);
@@ -276,7 +329,7 @@ async function handleBulkKeys(request, env) {
 }
 
 async function handleSetAllWorkers(request, env) {
-  const session = parseToken(getBearerToken(request));
+  const session = await verifySupabaseToken(getBearerToken(request), env);
   if (!session || session.role !== "admin") {
     return jsonResponse({ error: "Admin access required" }, 403);
   }
