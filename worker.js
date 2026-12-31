@@ -37,36 +37,8 @@ function supabaseKey(env) {
   return env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || "";
 }
 
-async function verifySupabaseToken(token, env) {
-  if (!token || !env.SUPABASE_URL) return null;
-  const apiKey = supabaseKey(env);
-  if (!apiKey) return null;
-
-  const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/auth/v1/user`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      apikey: apiKey,
-    },
-  });
-  if (!res.ok) return null;
-  const user = await res.json().catch(() => null);
-  if (!user?.id) return null;
-
-  const profile = await fetchUserProfile(env, user.id, user.email);
-  const role = normalizeRole(profile?.role || user.user_metadata?.role || user.app_metadata?.role);
-  if (profile && profile.is_active === false) return null;
-
-  return {
-    id: user.id,
-    email: (user.email || "").toLowerCase(),
-    role,
-    profile,
-  };
-}
-
 function normalizeRole(val) {
-  const r = String(val || "").trim().toLowerCase();
-  return r === "admin" ? "admin" : "user";
+  return String(val || "").trim().toLowerCase() === "admin" ? "admin" : "user";
 }
 
 async function fetchUserProfile(env, userId, email) {
@@ -92,23 +64,49 @@ async function fetchUserProfile(env, userId, email) {
   return null;
 }
 
+async function verifySupabaseToken(token, env) {
+  if (!token || !env.SUPABASE_URL) return null;
+  const apiKey = supabaseKey(env);
+  if (!apiKey) return null;
+
+  const base = env.SUPABASE_URL.replace(/\/+$/, "");
+  const res = await fetch(`${base}/auth/v1/user`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: apiKey,
+    },
+  });
+  if (!res.ok) return null;
+  const user = await res.json().catch(() => null);
+  if (!user?.id) return null;
+
+  const profile = await fetchUserProfile(env, user.id, user.email);
+  if (profile && profile.is_active === false) return null;
+
+  const adminEnvEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const role = normalizeRole(
+    profile?.role ||
+      user.user_metadata?.role ||
+      user.app_metadata?.role ||
+      (adminEnvEmail && String(user.email || "").toLowerCase() === adminEnvEmail ? "admin" : "user")
+  );
+
+  return {
+    id: user.id,
+    email: String(user.email || "").toLowerCase(),
+    role,
+    profile,
+  };
+}
+
 async function loadKeys(env) {
-  if (env.SUPABASE_URL && supabaseKey(env)) {
-    const base = env.SUPABASE_URL.replace(/\/+$/, "");
-    const headers = {
-      apikey: supabaseKey(env),
-      Authorization: `Bearer ${supabaseKey(env)}`,
-    };
-    const res = await fetch(`${base}/rest/v1/api_keys?select=*`, { headers });
-    if (res.ok) {
-      const rows = await res.json().catch(() => null);
-      if (Array.isArray(rows)) return rows;
-    }
-  }
   if (env.STUDIO_KV) {
     const raw = await env.STUDIO_KV.get("fish_keys");
     if (raw) {
-      try { return JSON.parse(raw); } catch { return []; }
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
     }
   }
   return MEM_STORE.keys;
@@ -147,15 +145,15 @@ async function handleTelegramWebhook(request, env, ctx) {
   const update = await readJson(request);
   const message = update?.message || update?.edited_message;
   const chatId = message?.chat?.id;
-  const text = (message?.text || "").trim();
+  const text = String(message?.text || "").trim();
 
   if (chatId && env.TELEGRAM_BOT_TOKEN && text.startsWith("/start")) {
     const replyText = [
-      "🎵 TEAM DORA AUDIO STUDIO",
+      "TEAM DORA AUDIO STUDIO",
       "",
-      "Sign in to the portal with your account, to create a voice from .txt file.",
+      "Sign in to the portal with your account to create voice from a .txt file.",
       "",
-      "🌐 Website: https://audiostudio.team-dora.workers.dev",
+      "Website: https://audiostudio.team-dora.workers.dev",
       "",
       `Your Telegram ID: ${chatId}`,
       "Share this ID with admin so your episodes can be delivered here.",
@@ -187,7 +185,6 @@ async function handleLogin(request, env) {
 
   const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   const apiKey = supabaseKey(env);
-
   if (!base || !apiKey) {
     return jsonResponse({ error: "SUPABASE_URL or Supabase key missing in Worker" }, 500);
   }
@@ -233,6 +230,50 @@ async function handleLogin(request, env) {
     email,
     user_id: user.id || null,
   });
+}
+
+async function handleCreateUser(request, env) {
+  const session = await verifySupabaseToken(getBearerToken(request), env);
+  if (!session || session.role !== "admin") {
+    return jsonResponse({ error: "Admin access required" }, 403);
+  }
+
+  const body = await readJson(request);
+  const email = String(body?.email || "").trim().toLowerCase();
+  const password = String(body?.password || "");
+  const role = normalizeRole(body?.role);
+
+  if (!email || password.length < 6) {
+    return jsonResponse({ error: "Valid email and 6+ character password required" }, 400);
+  }
+
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !serviceKey) {
+    return jsonResponse({ error: "SUPABASE_SERVICE_ROLE_KEY missing in Worker" }, 500);
+  }
+
+  const res = await fetch(`${base}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+    },
+    body: JSON.stringify({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { role },
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return jsonResponse({ error: data.msg || data.error_description || "Failed to create user" }, res.status);
+  }
+
+  return jsonResponse({ ok: true, id: data.id, email, role }, 201);
 }
 
 async function handleJobsPost(request, env) {
@@ -310,7 +351,7 @@ async function handleBulkKeys(request, env) {
     seen.add(secret);
     existing.push({
       id: `key_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      label: `Key · ...${secret.slice(-4)}`,
+      label: `Key ...${secret.slice(-4)}`,
       secret,
       workers: workersPerKey,
       active,
@@ -348,39 +389,65 @@ async function handleSetAllWorkers(request, env) {
   });
 }
 
+async function handleListKeys(request, env) {
+  const session = await verifySupabaseToken(getBearerToken(request), env);
+  if (!session || session.role !== "admin") {
+    return jsonResponse({ error: "Admin access required" }, 403);
+  }
+  const existing = await loadKeys(env);
+  return jsonResponse({
+    keys: existing.map(k => ({
+      id: k.id,
+      label: k.label,
+      workers: k.workers,
+      active: k.active,
+      state: k.state,
+    })),
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    if (url.pathname === "/api/telegram/webhook" && request.method === "POST") {
+    if (path === "/api/telegram/webhook" && request.method === "POST") {
       return handleTelegramWebhook(request, env, ctx);
     }
 
-    if (url.pathname === "/api/login" && request.method === "POST") {
+    if (path === "/api/login" && request.method === "POST") {
       return handleLogin(request, env);
     }
 
-    if (url.pathname === "/api/jobs" && request.method === "POST") {
+    if (path === "/api/admin/users" && request.method === "POST") {
+      return handleCreateUser(request, env);
+    }
+
+    if (path === "/api/jobs" && request.method === "POST") {
       return handleJobsPost(request, env);
     }
 
-    if (url.pathname === "/api/jobs" && request.method === "GET") {
+    if (path === "/api/jobs" && request.method === "GET") {
       return handleJobsGet(request, env);
     }
 
-    if (url.pathname === "/api/admin/keys/bulk" && request.method === "POST") {
+    if (path === "/api/admin/keys" && request.method === "GET") {
+      return handleListKeys(request, env);
+    }
+
+    if (path === "/api/admin/keys/bulk" && request.method === "POST") {
       return handleBulkKeys(request, env);
     }
 
-    if (url.pathname === "/api/admin/keys/set-all-workers" && request.method === "POST") {
+    if (path === "/api/admin/keys/set-all-workers" && request.method === "POST") {
       return handleSetAllWorkers(request, env);
     }
 
-    if (url.pathname.startsWith("/api/")) {
+    if (path.startsWith("/api/")) {
       return jsonResponse({ error: "Not Found" }, 404);
     }
 
