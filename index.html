@@ -1,651 +1,789 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Audio Studio</title>
-  <style>
-    :root {
-      --bg: #090612;
-      --panel: #120b24;
-      --panel-2: #191033;
-      --border: rgba(168, 85, 247, 0.28);
-      --text: #f3e8ff;
-      --muted: #b794f4;
-      --accent: #9333ea;
-      --accent-glow: rgba(168, 85, 247, 0.45);
-      --err: #fca5a5;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 50% -10%, rgba(147, 51, 234, 0.35), transparent 55%),
-        var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-    .app {
-      max-width: 1080px;
-      margin: 0 auto;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      border-radius: 14px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      box-shadow: 0 0 28px rgba(147, 51, 234, 0.16);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: 0.02em;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: #c084fc;
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .card {
-      margin-top: 14px;
-      padding: 16px;
-      border-radius: 14px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      box-shadow: 0 0 24px rgba(126, 34, 206, 0.12);
-    }
-    h2, h3 { margin: 0 0 10px; font-size: 1rem; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 0.9rem;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: #c084fc;
-      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
-    }
-    textarea { min-height: 150px; resize: vertical; }
-    button {
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(192, 132, 252, 0.4);
-      background: linear-gradient(135deg, #7e22ce, #9333ea);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-      box-shadow: 0 0 16px rgba(147, 51, 234, 0.3);
-    }
-    button:hover { filter: brightness(1.08); }
-    button.ghost {
-      background: var(--panel-2);
-      color: var(--text);
-      box-shadow: none;
-    }
-    button.danger {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: rgba(239, 68, 68, 0.5);
-      box-shadow: none;
-    }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .stat {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-    .stat .k { font-size: 0.75rem; color: var(--muted); }
-    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
-    .bar {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .bar > i {
-      display: block;
-      height: 100%;
-      background: linear-gradient(90deg, #9333ea, #d8b4fe);
-      transition: width 0.25s ease;
-    }
-    .job {
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      margin-top: 8px;
-    }
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      background: rgba(168, 85, 247, 0.2);
-      border: 1px solid rgba(192, 132, 252, 0.35);
-    }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab.active { outline: 2px solid #d8b4fe; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { padding: 8px; border-bottom: 1px solid rgba(168, 85, 247, 0.16); text-align: left; }
-    .msg { margin-top: 8px; font-size: 0.85rem; color: #e9d5ff; }
-    .err { color: var(--err); }
-    .hidden { display: none !important; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#08080c;
+  --surface:#121218;
+  --surface-2:#181822;
+  --line:#262632;
+  --ink:#f5f5f7;
+  --muted:#8e8ea0;
+  --accent-1:#6366f1;
+  --accent-2:#a855f7;
+  --accent-3:#c084fc;
+  --ok:#34d399;
+  --warn:#f59e0b;
+  --err:#f87171;
+  --grad:linear-gradient(90deg,#6366f1 0%,#8b5cf6 50%,#c084fc 100%);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 80% 0%,rgba(139,92,246,.16),transparent 45%),
+    radial-gradient(circle at 10% 10%,rgba(99,102,241,.12),transparent 40%),
+    var(--bg);
+  color:var(--ink);
+  font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,sans-serif;
+  display:flex;
+  justify-content:center;
+  padding:20px 16px 36px;
+}
+main{width:100%;max-width:460px;display:flex;flex-direction:column}
+[hidden]{display:none !important}
+a{color:var(--accent-3);text-decoration:none}
+
+/* Brand & Topbar */
+.topbar{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:24px;
+}
+.brand-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#6366f1,#a855f7);
+  box-shadow:0 4px 20px rgba(139,92,246,.35);
+  flex:none;
+}
+.brand-name{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.logout{
+  margin-left:auto;
+  width:auto;
+  padding:7px 12px;
+  font-size:12px;
+  font-weight:600;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--ink);
+  border-radius:10px;
+  cursor:pointer;
+}
+
+/* Login Typography */
+h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.12}
+h2{margin:24px 0 12px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+p.sub{margin:0 0 24px;color:var(--muted);font-size:14.5px}
+
+/* Toggle Tabs */
+.tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  background:#0d0d12;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:4px;
+  margin-bottom:18px;
+  gap:4px;
+}
+.tabs button{
+  margin:0;padding:10px 8px;
+  border:0;border-radius:8px;
+  background:none;color:var(--muted);
+  font:500 13.5px inherit;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tabs button[aria-pressed=true]{background:#1b1b26;color:var(--ink);font-weight:600}
+
+/* Forms */
+label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 7px;color:#e4e4ec}
+.field{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:0 13px;color:var(--muted);
+}
+.field:focus-within{border-color:var(--accent-1)}
+.field input{border:0;background:none;padding:13px 0;min-width:0;outline:0;color:var(--ink);width:100%;font:inherit}
+.field button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;padding:4px}
+input,select,textarea{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px 13px;
+  color:var(--ink);
+  font:inherit;
+  outline:0;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent-1)}
+textarea{min-height:110px;resize:vertical;font-size:13px;background:#0d0d12;margin-top:8px}
+
+button.primary{
+  width:100%;margin-top:18px;padding:14px;
+  border:0;border-radius:12px;
+  background:var(--grad);color:#fff;
+  font:600 15px inherit;cursor:pointer;
+  box-shadow:0 6px 24px rgba(139,92,246,.3);
+}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+
+.note{
+  margin-top:18px;padding:13px 14px;
+  border-radius:12px;background:rgba(24,24,34,.85);
+  border:1px solid var(--line);color:#b4b4c4;
+  font-size:13px;display:flex;gap:10px;align-items:flex-start;
+}
+
+/* Telegram Banner */
+.tg-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-radius:12px;
+  background:rgba(99,102,241,.13);
+  border:1px solid rgba(139,92,246,.35);
+  margin-bottom:18px;font-size:12.5px;color:#e4e2f7;
+}
+.tg-banner a{
+  background:var(--grad);color:#fff;
+  padding:7px 12px;border-radius:8px;
+  font-weight:600;white-space:nowrap;font-size:12px;
+}
+
+/* Hero Card (Screenshot theme) */
+.hero{
+  background:
+    radial-gradient(circle at 85% 0%,rgba(168,85,247,.28),transparent 55%),
+    radial-gradient(circle at 10% 100%,rgba(99,102,241,.18),transparent 50%),
+    #11111a;
+  border:1px solid rgba(139,92,246,.28);
+  border-radius:20px;
+  padding:20px;
+  margin-bottom:6px;
+}
+.eyebrow{font-size:12.5px;font-weight:600;color:#b7a6ff;margin-bottom:6px}
+.hero h1{font-size:26px;margin-bottom:8px}
+.hero p{margin:0 0 18px;color:#b4b4c4;font-size:13.5px;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{
+  background:rgba(12,12,20,.72);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px 10px;
+}
+.stat .num{font-size:22px;font-weight:700;line-height:1.1;margin-bottom:6px}
+.stat .lbl{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;line-height:1.2}
+.dot{width:7px;height:7px;border-radius:99px;flex:none}
+.dot.p{background:#a855f7}
+.dot.g{background:var(--ok)}
+.dot.o{background:var(--warn)}
+
+/* Episode Processing Cards */
+#epList{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
+.ep{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:13px 14px;
+}
+.ep-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#22222d;color:var(--muted);font-weight:600}
+.badge.run{background:rgba(168,85,247,.2);color:#d8b4fe}
+.badge.done{background:rgba(52,211,153,.15);color:var(--ok)}
+.badge.fail{background:rgba(248,113,113,.15);color:var(--err)}
+.bar{height:6px;background:#22222d;border-radius:99px;overflow:hidden;margin:9px 0 6px}
+.bar i{display:block;height:100%;width:0%;background:var(--grad);transition:width .25s ease}
+.log{font-size:12px;color:var(--muted)}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
+
+/* Authorized Voices Grid */
+.voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vcard{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px;
+  cursor:pointer;
+}
+.vcard.selected{border-color:var(--accent-2);background:#171525}
+.vcard .vbadge{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.14);color:var(--ok);margin-bottom:6px;font-weight:600}
+.vcard .vname{font-size:13.5px;font-weight:600}
+.vcard .vmeta{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* Admin Lists */
+.adm-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+.adm-item{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-size:12.5px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:8px 0;color:#e4e4ec}
+.chk input{width:auto}
+
+.status{margin-top:12px;text-align:center;font-size:13px;color:var(--accent-3);min-height:18px}
+.footer{margin-top:auto;padding-top:28px;text-align:center;font-size:12px;color:var(--muted)}
+.footer a{color:var(--muted)}
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="brand"><span class="dot"></span>Audio Studio</div>
-      <div class="row" id="authBar">
-        <span class="pill" id="userBadge">Guest</span>
-        <button class="ghost hidden" id="btnToggleAdmin">Admin Panel</button>
-        <button class="ghost hidden" id="btnLogout">Logout</button>
-      </div>
+
+<!-- ==================== 1. LOGIN VIEW ==================== -->
+<main id="login">
+  <div class="topbar">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
     </div>
-
-    <!-- LOGIN -->
-    <div class="card" id="loginCard" style="max-width:440px;margin:28px auto;">
-      <h2>Sign In</h2>
-      <div class="grid-2" style="grid-template-columns:1fr;">
-        <div>
-          <label>Email</label>
-          <input id="loginEmail" type="email" placeholder="you@example.com" />
-        </div>
-        <div>
-          <label>Password</label>
-          <input id="loginPassword" type="password" placeholder="••••••••" />
-        </div>
-        <div>
-          <label>Login Mode</label>
-          <select id="loginRole">
-            <option value="user">User Portal</option>
-            <option value="admin">Admin Portal</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="margin-top:12px;">
-        <button id="btnLogin">Sign In</button>
-      </div>
-      <div class="msg err" id="loginErr"></div>
-    </div>
-
-    <!-- USER DASHBOARD -->
-    <div id="userView" class="hidden">
-      <div class="card">
-        <div class="stats">
-          <div class="stat"><div class="k">Plan</div><div class="v" id="stPlan">-</div></div>
-          <div class="stat"><div class="k">Used / Limit</div><div class="v" id="stQuota">-</div></div>
-          <div class="stat"><div class="k">Telegram ID</div><div class="v" id="stTg">-</div></div>
-          <div class="stat"><div class="k">Max Chunks</div><div class="v" id="stChunks">-</div></div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label>Episode Name</label>
-            <input id="epName" placeholder="Episode 01 - Awakening" />
-          </div>
-          <div>
-            <label>Voice</label>
-            <select id="voiceSelect"></select>
-          </div>
-        </div>
-
-        <div style="margin-top:10px;">
-          <div class="row" style="justify-content:space-between;margin-bottom:4px;">
-            <label style="margin:0;">Script (.txt upload or edit directly)</label>
-            <input id="txtFile" type="file" accept=".txt,text/plain" style="width:auto;padding:4px 8px;" />
-          </div>
-          <textarea id="scriptText" placeholder="Paste or edit episode script here..."></textarea>
-        </div>
-
-        <div class="row" style="margin-top:10px;">
-          <button id="btnGenerate">Generate Episode</button>
-          <span class="msg" id="jobMsg"></span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="justify-content:space-between;">
-          <h3 style="margin:0;">Episodes & Progress</h3>
-          <button class="ghost" id="btnRefreshJobs">Refresh</button>
-        </div>
-        <div id="jobsList"></div>
-      </div>
-    </div>
-
-    <!-- ADMIN PANEL -->
-    <div id="adminView" class="hidden">
-      <div class="card">
-        <div class="tabs">
-          <button class="tab active" data-tab="tabKeys">Keys & Workers</button>
-          <button class="tab ghost" data-tab="tabUsers">Users & ACL</button>
-          <button class="tab ghost" data-tab="tabVoices">Voices</button>
-          <button class="tab ghost" data-tab="tabSettings">Settings</button>
-        </div>
-
-        <div class="stats" id="adminStats"></div>
-
-        <div id="tabKeys">
-          <div class="grid-2">
-            <div>
-              <label>Bulk Import Fish Audio Keys (one per line, SHA-256 deduplicated)</label>
-              <textarea id="bulkKeysText" style="min-height:110px;"></textarea>
-              <div class="row" style="margin-top:8px;">
-                <input id="bulkWorkers" type="number" min="1" max="8" value="2" style="width:90px;" />
-                <button id="btnBulkKeys">Import Keys</button>
-              </div>
-            </div>
-            <div>
-              <label>Global Bulk Workers Per Key</label>
-              <div class="row">
-                <input id="globalWorkers" type="number" min="1" max="8" value="2" style="width:90px;" />
-                <button id="btnSetAllWorkers">Apply to All Keys</button>
-                <button class="danger" id="btnPurgeDead">Purge Dead Keys</button>
-              </div>
-              <div class="msg" id="adminMsg"></div>
-            </div>
-          </div>
-          <div style="overflow:auto;margin-top:12px;">
-            <table>
-              <thead>
-                <tr><th>Label</th><th>Status</th><th>Workers</th><th>Used</th><th>Cooldown</th><th>Action</th></tr>
-              </thead>
-              <tbody id="keysTbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="tabUsers" class="hidden">
-          <div class="grid-3">
-            <div>
-              <label>User</label>
-              <select id="admUserSelect"></select>
-            </div>
-            <div>
-              <label>Telegram ID</label>
-              <input id="admTgId" placeholder="8035097083" />
-            </div>
-            <div>
-              <label>Plan</label>
-              <input id="admPlan" placeholder="pro" />
-            </div>
-            <div>
-              <label>Monthly Limit</label>
-              <input id="admLimit" type="number" value="100" />
-            </div>
-            <div>
-              <label>Max Chunks / Episode</label>
-              <input id="admMaxChunks" type="number" value="40" />
-            </div>
-            <div>
-              <label>Expires At (YYYY-MM-DD or blank)</label>
-              <input id="admExpires" placeholder="2027-03-01" />
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <label class="row" style="margin:0;"><input type="checkbox" id="admActive" style="width:auto;" /> Active</label>
-            <label class="row" style="margin:0;"><input type="checkbox" id="admAllVoices" style="width:auto;" /> Allow All Voices</label>
-          </div>
-          <div style="margin-top:8px;">
-            <label>Allowed Voice IDs (comma-separated, if not Allow All)</label>
-            <input id="admVoiceIds" placeholder="voice_id_1, voice_id_2" />
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <button id="btnSaveUser">Save User</button>
-            <input id="admNewPass" type="password" placeholder="New password (min 6 chars)" style="max-width:240px;" />
-            <button class="ghost" id="btnSetPass">Reset Password</button>
-          </div>
-        </div>
-
-        <div id="tabVoices" class="hidden">
-          <div class="grid-3">
-            <div><label>Voice ID</label><input id="vId" placeholder="fish_voice_id" /></div>
-            <div><label>Label</label><input id="vLabel" placeholder="Narrator" /></div>
-            <div><label>Meta</label><input id="vMeta" value="Authorized" /></div>
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <button id="btnSaveVoice">Save Voice</button>
-          </div>
-          <div id="voicesList" class="msg"></div>
-        </div>
-
-        <div id="tabSettings" class="hidden">
-          <div class="grid-3">
-            <div><label>Default Chunk Size</label><input id="setChunkSize" type="number" value="480" /></div>
-            <div><label>Global Max Chunks</label><input id="setMaxChunks" type="number" value="40" /></div>
-            <div><label>Max Total Workers</label><input id="setMaxWorkers" type="number" value="12" /></div>
-          </div>
-          <div class="row" style="margin-top:10px;">
-            <label class="row" style="margin:0;"><input type="checkbox" id="setMaint" style="width:auto;" /> Maintenance Mode</label>
-            <button id="btnSaveSettings">Save Settings</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <span class="brand-name">Audio Studio</span>
   </div>
 
-  <script>
-    const API = "https://audiostudio.team-dora.workers.dev";
-    let token = localStorage.getItem("as_token") || "";
-    let currentProfile = null;
-    let adminData = null;
-    let pollTimer = null;
+  <h1>Welcome back</h1>
+  <p class="sub">Sign in To Browse and Create voice</p>
 
-    const $ = (id) => document.getElementById(id);
+  <div class="tabs">
+    <button type="button" data-role="user" aria-pressed="true">User</button>
+    <button type="button" data-role="admin" aria-pressed="false">Admin</button>
+  </div>
 
-    async function api(path, opts = {}) {
-      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch(`${API}${path}`, { ...opts, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data;
+  <form id="loginForm">
+    <label for="email">Email</label>
+    <div class="field">
+      <input id="email" type="email" value="creator@example.com" placeholder="you@example.com" required>
+    </div>
+
+    <label for="pass">Password</label>
+    <div class="field">
+      <input id="pass" type="password" value="demo1234" placeholder="Your password" required>
+      <button type="button" id="togglePass">Show</button>
+    </div>
+
+    <button class="primary" type="submit">Sign in</button>
+
+    <div class="note">
+      <span>Your account and Telegram ID are managed by the owner in the backend.</span>
+    </div>
+    <div id="loginErr" class="status" style="color:var(--err)"></div>
+  </form>
+
+  <div class="footer">
+    <a href="https://audiodesk.app/" target="_blank" rel="noopener">https://audiodesk.app/</a>
+  </div>
+</main>
+
+<!-- ==================== 2. USER DASHBOARD ==================== -->
+<main id="app" hidden>
+  <div class="topbar">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+    </div>
+    <span class="brand-name">Audio Studio</span>
+    <button type="button" class="logout" onclick="logout()">Sign out</button>
+  </div>
+
+  <div class="tg-banner">
+    <span>Start <strong>@KushVoiceMakerV2_ROBOT</strong> to receive MP3 files.</span>
+    <a href="https://t.me/KushVoiceMakerV2_ROBOT?start=audiostudio" target="_blank" rel="noopener">Start Bot</a>
+  </div>
+
+  <!-- Hero Summary Card -->
+  <section class="hero">
+    <div class="eyebrow">Your workspace</div>
+    <h1>Voice Studio</h1>
+    <p>Upload .txt scripts to generate studio-quality voiceovers. Audio files are delivered directly to your Telegram.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="num" id="statGenerated">12</div>
+        <div class="lbl"><span class="dot p"></span>Generated</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="statActive">0</div>
+        <div class="lbl"><span class="dot g"></span>Active</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="statQuota">28</div>
+        <div class="lbl"><span class="dot o"></span>Quota left</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authorized Voices -->
+  <h2>Authorized voices</h2>
+  <div class="voice-grid" id="voiceGrid"></div>
+
+  <!-- Quick Upload & Live Processing -->
+  <h2>Episodes (.txt)</h2>
+  <input id="files" type="file" accept=".txt,text/plain" multiple>
+  <ul id="epList"></ul>
+
+  <button class="primary" id="generateBtn" type="button">Generate & Send to Telegram</button>
+  <div id="userStatus" class="status"></div>
+
+  <div class="footer">
+    <a href="https://audiodesk.app/" target="_blank" rel="noopener">https://audiodesk.app/</a>
+  </div>
+</main>
+
+<!-- ==================== 3. ADMIN PANEL ==================== -->
+<main id="admin" hidden>
+  <div class="topbar">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+    </div>
+    <span class="brand-name">Audio Studio Admin</span>
+    <button type="button" class="logout" onclick="logout()">Sign out</button>
+  </div>
+
+  <div class="tabs" id="admTabs" style="grid-template-columns:repeat(4,1fr)">
+    <button type="button" data-atab="users" aria-pressed="true">Users</button>
+    <button type="button" data-atab="voices" aria-pressed="false">Voices</button>
+    <button type="button" data-atab="keys" aria-pressed="false">Workers</button>
+    <button type="button" data-atab="settings" aria-pressed="false">System</button>
+  </div>
+
+  <!-- Users & Membership -->
+  <section id="atab-users">
+    <label for="admUserEmail">User Email</label>
+    <input id="admUserEmail" type="email" value="creator@example.com">
+
+    <label for="admTgId">Telegram User / Chat ID</label>
+    <input id="admTgId" type="text" placeholder="e.g. 1234567890">
+
+    <label for="admPlan">Membership Plan</label>
+    <select id="admPlan">
+      <option value="free">Free</option>
+      <option value="pro" selected>Pro</option>
+      <option value="creator">Creator</option>
+      <option value="custom">Custom</option>
+    </select>
+
+    <label for="admExpiry">Membership Expiry (UTC)</label>
+    <input id="admExpiry" type="datetime-local">
+
+    <label for="admEpLimit">Monthly Episode Limit</label>
+    <input id="admEpLimit" type="number" min="0" value="40">
+
+    <label for="admUserMaxChunks">Max Chunks Allowed Per Episode</label>
+    <input id="admUserMaxChunks" type="number" min="10" value="120">
+
+    <label class="chk"><input id="admActive" type="checkbox" checked> Account Active</label>
+    <label class="chk"><input id="admAllVoices" type="checkbox"> Allow All Voices</label>
+
+    <label>Allowed Voices (if not All Voices)</label>
+    <div id="admVoiceChecks" style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px"></div>
+
+    <button class="primary" type="button" id="saveUserBtn">Save User & Permissions</button>
+  </section>
+
+  <!-- Voice Catalog -->
+  <section id="atab-voices" hidden>
+    <label for="vId">Voice Reference ID (Fish Audio)</label>
+    <input id="vId" type="text" placeholder="reference_id">
+    <label for="vLabel">Display Name</label>
+    <input id="vLabel" type="text" placeholder="e.g. Hindi Male (Deep)">
+    <label class="chk"><input id="vActive" type="checkbox" checked> Voice Active</label>
+    <button class="primary" type="button" id="saveVoiceBtn">Add / Update Voice</button>
+    <ul class="adm-list" id="admVoiceList"></ul>
+  </section>
+
+  <!-- Workers & Key Pool -->
+  <section id="atab-keys" hidden>
+    <label for="kLabel">Key Label</label>
+    <input id="kLabel" type="text" placeholder="Friend Key #1">
+    <label for="kSecret">Fish Audio API Key</label>
+    <input id="kSecret" type="password" placeholder="sk_...">
+    <label for="kWorkers">Workers Per Key (Concurrency)</label>
+    <input id="kWorkers" type="number" min="1" max="8" value="2">
+    <label class="chk"><input id="kActive" type="checkbox" checked> Key Active</label>
+    <button class="primary" type="button" id="saveKeyBtn">Save Key & Workers</button>
+
+    <label for="kBulkKeys">Bulk Add Fish Audio Keys (one key per line)</label>
+    <textarea id="kBulkKeys" placeholder="sk_key_1&#10;sk_key_2&#10;sk_key_3"></textarea>
+    <label for="kBulkWorkers">Workers Per Key (Bulk Import)</label>
+    <input id="kBulkWorkers" type="number" min="1" max="8" value="2">
+    <label class="chk"><input id="kBulkActive" type="checkbox" checked> Bulk Keys Active</label>
+    <button class="primary" type="button" id="bulkAddKeysBtn">Bulk Add Keys</button>
+
+    <label for="kBulkSetWorkers">Set Workers For All Added Keys</label>
+    <input id="kBulkSetWorkers" type="number" min="1" max="8" value="2">
+    <button class="primary" type="button" id="applyAllWorkersBtn">Apply Workers To All Keys</button>
+
+    <ul class="adm-list" id="admKeyList"></ul>
+  </section>
+
+  <!-- System Settings -->
+  <section id="atab-settings" hidden>
+    <label for="sMaxWorkers">Max Total Workers (Global Cap)</label>
+    <input id="sMaxWorkers" type="number" min="1" max="32" value="12">
+    <label for="sMaxChunks">Global Max Chunks Per Episode</label>
+    <input id="sMaxChunks" type="number" min="10" max="500" value="200">
+    <label for="sChunkSize">Default Chunk Size (chars)</label>
+    <input id="sChunkSize" type="number" min="150" max="2000" value="500">
+    <label for="sDeadThresh">Dead Key Auto-Purge Threshold (fails)</label>
+    <input id="sDeadThresh" type="number" min="1" max="20" value="5">
+    <label class="chk"><input id="sAutoPurge" type="checkbox" checked> Auto-Purge Dead Keys</label>
+    <label class="chk"><input id="sMaint" type="checkbox"> Maintenance Mode</label>
+    <button class="primary" type="button" id="saveSettingsBtn">Save System Settings</button>
+  </section>
+
+  <div id="admStatus" class="status" style="color:var(--ok)"></div>
+  <div class="footer">
+    <a href="https://audiodesk.app/" target="_blank" rel="noopener">https://audiodesk.app/</a>
+  </div>
+</main>
+
+<script>
+// Toggle this to false when your Cloudflare Worker is live
+const DEMO_MODE = true;
+const WORKER_URL = 'https://your-worker.workers.dev';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let role = 'user';
+let token = '';
+let selectedVoice = 'hindi_male';
+let episodes = [];
+let pollTimer = null;
+
+// Initial voices (in live mode loaded from /api/admin/overview or user profile)
+let voices = [
+  { id: 'hindi_male', label: 'Hindi Male (Deep)', meta: 'Active · Storyteller', active: true },
+  { id: 'hindi_female', label: 'Hindi Female (Warm)', meta: 'Active · Narration', active: true }
+];
+let keys = [
+  { label: 'Primary Key #1', workers: 2, active: true, state: 'healthy' },
+  { label: 'Friend Key #2', workers: 3, active: true, state: 'healthy' }
+];
+
+// Login role tabs
+document.querySelectorAll('[data-role]').forEach(btn => {
+  btn.onclick = () => {
+    role = btn.dataset.role;
+    document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+  };
+});
+
+// Admin section tabs
+document.querySelectorAll('[data-atab]').forEach(btn => {
+  btn.onclick = () => {
+    const t = btn.dataset.atab;
+    document.querySelectorAll('[data-atab]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+    ['users','voices','keys','settings'].forEach(name => $('atab-' + name).hidden = name !== t);
+  };
+});
+
+$('togglePass').onclick = () => {
+  const isPass = $('pass').type === 'password';
+  $('pass').type = isPass ? 'text' : 'password';
+  $('togglePass').textContent = isPass ? 'Hide' : 'Show';
+};
+
+// Render voice cards & admin voice checkboxes
+function renderVoices() {
+  const grid = $('voiceGrid');
+  grid.replaceChildren();
+  const checks = $('admVoiceChecks');
+  checks.replaceChildren();
+  const list = $('admVoiceList');
+  list.replaceChildren();
+
+  voices.forEach(v => {
+    if (v.active) {
+      const card = document.createElement('div');
+      card.className = 'vcard' + (selectedVoice === v.id ? ' selected' : '');
+      card.innerHTML = `<span class="vbadge">Active</span><div class="vname">${v.label}</div><div class="vmeta">${v.meta || 'Authorized'}</div>`;
+      card.onclick = () => { selectedVoice = v.id; renderVoices(); };
+      grid.appendChild(card);
     }
 
-    function setMsg(el, text, isErr = false) {
-      el.textContent = text || "";
-      el.classList.toggle("err", !!isErr);
-    }
+    const lbl = document.createElement('label');
+    lbl.className = 'chk';
+    lbl.innerHTML = `<input type="checkbox" value="${v.id}" checked> ${v.label}`;
+    checks.appendChild(lbl);
 
-    async function loadMe() {
-      const data = await api("/api/me");
-      currentProfile = data.profile;
-      $("userBadge").textContent = `${currentProfile.email} (${currentProfile.role})`;
-      $("btnLogout").classList.remove("hidden");
-      if (currentProfile.role === "admin") $("btnToggleAdmin").classList.remove("hidden");
+    const li = document.createElement('li');
+    li.className = 'adm-item';
+    li.innerHTML = `<span>${v.label} <small style="color:var(--muted)">(${v.id})</small></span><span class="badge ${v.active ? 'done' : 'fail'}">${v.active ? 'Active' : 'Off'}</span>`;
+    list.appendChild(li);
+  });
+}
 
-      $("stPlan").textContent = currentProfile.plan || "free";
-      $("stQuota").textContent = `${currentProfile.monthly_used || 0} / ${currentProfile.monthly_limit || 0}`;
-      $("stTg").textContent = currentProfile.telegram_id || "Not linked";
-      $("stChunks").textContent = currentProfile.max_chunks_per_episode || 40;
+function renderKeys() {
+  const ul = $('admKeyList');
+  ul.replaceChildren();
+  keys.forEach(k => {
+    const li = document.createElement('li');
+    li.className = 'adm-item';
+    li.innerHTML = `<span>${k.label} · <strong>${k.workers}w/key</strong></span><span class="badge done">${k.state}</span>`;
+    ul.appendChild(li);
+  });
+}
 
-      const sel = $("voiceSelect");
-      sel.innerHTML = (data.voices || [])
-        .map((v) => `<option value="${v.id}">${v.label} (${v.meta || "Voice"})</option>`)
-        .join("");
+function addEpisode(name, text = '') {
+  const li = document.createElement('li');
+  li.className = 'ep';
+  li.innerHTML = `
+    <div class="ep-top"><span>${name}</span><span class="badge">Queued</span></div>
+    <div class="bar"><i></i></div>
+    <div class="log">Waiting to start</div>
+    <details>
+      <summary>Edit script</summary>
+      <textarea placeholder="Edit episode script here..."></textarea>
+    </details>
+  `;
+  const area = li.querySelector('textarea');
+  area.value = text;
+  $('epList').appendChild(li);
+  episodes.push({
+    name,
+    area,
+    badge: li.querySelector('.badge'),
+    fill: li.querySelector('.bar i'),
+    log: li.querySelector('.log'),
+    jobId: null
+  });
+}
 
-      $("loginCard").classList.add("hidden");
-      $("userView").classList.remove("hidden");
-      await loadJobs();
-      startPolling();
-    }
+renderVoices();
+renderKeys();
+addEpisode('Episode_01.txt', 'It was midnight and the rain tapped softly against the window.');
+addEpisode('Episode_02.txt', 'When she opened the door the next morning, a sealed envelope lay on the step.');
 
-    async function loadJobs() {
-      const data = await api("/api/jobs");
-      const jobs = data.jobs || [];
-      $("jobsList").innerHTML = jobs.length
-        ? jobs.map((j) => {
-            const p = Number(j.progress || 0);
-            return `
-              <div class="job">
-                <div class="row" style="justify-content:space-between;">
-                  <strong>${j.episode_name}</strong>
-                  <span class="pill">${j.status} · ${p}%</span>
-                </div>
-                <div class="bar"><i style="width:${Math.min(100, Math.max(0, p))}%"></i></div>
-                <div class="msg">${j.log || ""}</div>
-              </div>`;
-          }).join("")
-        : `<div class="msg">No episodes yet.</div>`;
-    }
+$('files').onchange = async e => {
+  $('epList').replaceChildren();
+  episodes = [];
+  for (const f of e.target.files) {
+    addEpisode(f.name, (await f.text()).trim());
+  }
+};
 
-    function startPolling() {
-      clearInterval(pollTimer);
-      pollTimer = setInterval(() => {
-        if (token && !$("userView").classList.contains("hidden")) {
-          loadJobs().catch(() => {});
-        }
-      }, 4000);
-    }
+// Login
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
 
-    async function loadAdmin() {
-      const data = await api("/api/admin/overview");
-      adminData = data;
-      const ws = data.worker_stats || {};
-      $("adminStats").innerHTML = `
-        <div class="stat"><div class="k">Total Keys</div><div class="v">${ws.total_keys ?? 0}</div></div>
-        <div class="stat"><div class="k">Healthy Keys</div><div class="v">${ws.healthy_keys ?? 0}</div></div>
-        <div class="stat"><div class="k">Total Workers</div><div class="v">${ws.total_workers ?? 0}</div></div>
-        <div class="stat"><div class="k">Active Workers</div><div class="v">${ws.active_workers ?? 0}</div></div>
-      `;
+  if (DEMO_MODE) {
+    $('login').hidden = true;
+    if (role === 'admin') $('admin').hidden = false;
+    else $('app').hidden = false;
+    return;
+  }
 
-      $("keysTbody").innerHTML = (data.keys || []).map((k) => `
-        <tr>
-          <td>${k.label}</td>
-          <td>${k.is_dead ? "dead" : k.status}</td>
-          <td>${k.workers_per_key}</td>
-          <td>${k.usage_count}</td>
-          <td>${k.cooldown_until ? new Date(k.cooldown_until).toLocaleTimeString() : "-"}</td>
-          <td><button class="danger" onclick="deleteKey(${k.id})">Delete</button></td>
-        </tr>
-      `).join("");
-
-      const uSel = $("admUserSelect");
-      uSel.innerHTML = (data.users || []).map((u) => `<option value="${u.id}">${u.email}</option>`).join("");
-      fillSelectedUser();
-
-      $("voicesList").innerHTML = (data.voices || []).map((v) => `${v.id} — ${v.label}`).join("<br>");
-
-      const s = data.settings || {};
-      $("setChunkSize").value = s.default_chunk_size ?? 480;
-      $("setMaxChunks").value = s.global_max_chunks ?? 40;
-      $("setMaxWorkers").value = s.max_total_workers ?? 12;
-      $("setMaint").checked = !!s.maintenance_mode;
-    }
-
-    function fillSelectedUser() {
-      const u = (adminData?.users || []).find((x) => x.id === $("admUserSelect").value);
-      if (!u) return;
-      $("admTgId").value = u.telegram_id || "";
-      $("admPlan").value = u.plan || "free";
-      $("admLimit").value = u.monthly_limit ?? 0;
-      $("admMaxChunks").value = u.max_chunks_per_episode ?? 40;
-      $("admExpires").value = u.expires_at ? u.expires_at.slice(0, 10) : "";
-      $("admActive").checked = !!u.is_active;
-      $("admAllVoices").checked = !!u.allow_all_voices;
-    }
-
-    window.deleteKey = async (id) => {
-      await api("/api/admin/keys/delete", { method: "POST", body: JSON.stringify({ id }) });
-      await loadAdmin();
-    };
-
-    $("btnLogin").onclick = async () => {
-      setMsg($("loginErr"), "");
-      try {
-        const res = await api("/api/login", {
-          method: "POST",
-          body: JSON.stringify({
-            email: $("loginEmail").value.trim(),
-            password: $("loginPassword").value,
-            role: $("loginRole").value,
-          }),
-        });
-        token = res.access_token;
-        localStorage.setItem("as_token", token);
-        await loadMe();
-      } catch (e) {
-        setMsg($("loginErr"), e.message, true);
-      }
-    };
-
-    $("btnLogout").onclick = () => {
-      clearInterval(pollTimer);
-      token = "";
-      localStorage.removeItem("as_token");
-      location.reload();
-    };
-
-    $("btnToggleAdmin").onclick = async () => {
-      const opening = $("adminView").classList.contains("hidden");
-      $("adminView").classList.toggle("hidden", !opening);
-      $("userView").classList.toggle("hidden", opening);
-      if (opening) await loadAdmin();
-    };
-
-    $("txtFile").onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      $("scriptText").value = await file.text();
-      if (!$("epName").value.trim()) $("epName").value = file.name.replace(/\.txt$/i, "");
-    };
-
-    $("btnGenerate").onclick = async () => {
-      setMsg($("jobMsg"), "Queueing...");
-      try {
-        const res = await api("/api/jobs", {
-          method: "POST",
-          body: JSON.stringify({
-            episode_name: $("epName").value.trim(),
-            voice_id: $("voiceSelect").value,
-            text: $("scriptText").value,
-          }),
-        });
-        setMsg($("jobMsg"), `Queued: ${res.job_id}`);
-        await loadJobs();
-      } catch (e) {
-        setMsg($("jobMsg"), e.message, true);
-      }
-    };
-
-    $("btnRefreshJobs").onclick = () => loadJobs().catch(() => {});
-
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab").forEach((b) => {
-          b.classList.remove("active");
-          b.classList.add("ghost");
-        });
-        btn.classList.add("active");
-        btn.classList.remove("ghost");
-        ["tabKeys", "tabUsers", "tabVoices", "tabSettings"].forEach((t) => {
-          $(t).classList.toggle("hidden", t !== btn.dataset.tab);
-        });
-      };
+  try {
+    const res = await fetch(`${WORKER_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value, password: $('pass').value, role })
     });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Sign in failed');
+    token = data.access_token;
+    $('login').hidden = true;
+    if (data.role === 'admin') $('admin').hidden = false;
+    else $('app').hidden = false;
+  } catch (err) {
+    $('loginErr').textContent = err.message || 'Sign in failed';
+  }
+};
 
-    $("admUserSelect").onchange = fillSelectedUser;
+function logout() {
+  clearInterval(pollTimer);
+  token = '';
+  $('app').hidden = true;
+  $('admin').hidden = true;
+  $('login').hidden = false;
+}
 
-    $("btnBulkKeys").onclick = async () => {
-      const r = await api("/api/admin/keys/bulk", {
-        method: "POST",
-        body: JSON.stringify({
-          keys_text: $("bulkKeysText").value,
-          workers_per_key: Number($("bulkWorkers").value || 2),
-        }),
-      });
-      setMsg($("adminMsg"), `Added: ${r.added}, Duplicates skipped: ${r.skipped_duplicates}`);
-      $("bulkKeysText").value = "";
-      await loadAdmin();
-    };
+// Generate & Send
+$('generateBtn').onclick = async () => {
+  if (!episodes.length) return;
+  $('generateBtn').disabled = true;
+  $('userStatus').textContent = '';
 
-    $("btnSetAllWorkers").onclick = async () => {
-      await api("/api/admin/keys/set-all-workers", {
-        method: "POST",
-        body: JSON.stringify({ workers_per_key: Number($("globalWorkers").value || 1) }),
-      });
-      setMsg($("adminMsg"), "Updated workers for all keys.");
-      await loadAdmin();
-    };
-
-    $("btnPurgeDead").onclick = async () => {
-      await api("/api/admin/keys/delete", {
-        method: "POST",
-        body: JSON.stringify({ purge_dead_only: true }),
-      });
-      setMsg($("adminMsg"), "Purged dead keys (rate-limited kept).");
-      await loadAdmin();
-    };
-
-    $("btnSaveUser").onclick = async () => {
-      const voiceIds = $("admVoiceIds").value.split(",").map((s) => s.trim()).filter(Boolean);
-      await api("/api/admin/users/save", {
-        method: "POST",
-        body: JSON.stringify({
-          user_id: $("admUserSelect").value,
-          telegram_id: $("admTgId").value.trim() || null,
-          plan: $("admPlan").value.trim(),
-          monthly_limit: Number($("admLimit").value || 0),
-          max_chunks_per_episode: Number($("admMaxChunks").value || 40),
-          expires_at: $("admExpires").value.trim() || null,
-          is_active: $("admActive").checked,
-          allow_all_voices: $("admAllVoices").checked,
-          voice_ids: voiceIds,
-        }),
-      });
-      setMsg($("adminMsg"), "User saved.");
-      await loadAdmin();
-    };
-
-    $("btnSetPass").onclick = async () => {
-      await api("/api/admin/users/set-password", {
-        method: "POST",
-        body: JSON.stringify({
-          user_id: $("admUserSelect").value,
-          new_password: $("admNewPass").value,
-        }),
-      });
-      $("admNewPass").value = "";
-      setMsg($("adminMsg"), "Password updated.");
-    };
-
-    $("btnSaveVoice").onclick = async () => {
-      await api("/api/admin/voices/save", {
-        method: "POST",
-        body: JSON.stringify({
-          id: $("vId").value.trim(),
-          label: $("vLabel").value.trim(),
-          meta: $("vMeta").value.trim() || "Authorized",
-          active: true,
-        }),
-      });
-      setMsg($("adminMsg"), "Voice saved.");
-      await loadAdmin();
-    };
-
-    $("btnSaveSettings").onclick = async () => {
-      await api("/api/admin/settings", {
-        method: "POST",
-        body: JSON.stringify({
-          default_chunk_size: Number($("setChunkSize").value || 480),
-          global_max_chunks: Number($("setMaxChunks").value || 40),
-          max_total_workers: Number($("setMaxWorkers").value || 12),
-          maintenance_mode: $("setMaint").checked,
-        }),
-      });
-      setMsg($("adminMsg"), "Settings saved.");
-      await loadAdmin();
-    };
-
-    if (token) {
-      loadMe().catch(() => {
-        token = "";
-        localStorage.removeItem("as_token");
-      });
+  if (DEMO_MODE) {
+    $('statActive').textContent = episodes.length;
+    for (const ep of episodes) {
+      ep.badge.className = 'badge run';
+      ep.badge.textContent = 'Processing';
+      const total = 4;
+      for (let c = 1; c <= total; c++) {
+        const pct = c === total ? 95 : Math.floor((c / total) * 90);
+        ep.fill.style.width = pct + '%';
+        ep.log.textContent = `Chunks done: ${c}/${total} (${pct}%)`;
+        await sleep(400);
+      }
+      ep.fill.style.width = '100%';
+      ep.badge.className = 'badge done';
+      ep.badge.textContent = 'Sent';
+      ep.log.textContent = 'Delivered to Telegram';
+      $('statGenerated').textContent = Number($('statGenerated').textContent) + 1;
+      $('statQuota').textContent = Math.max(0, Number($('statQuota').textContent) - 1);
+      $('statActive').textContent = Math.max(0, Number($('statActive').textContent) - 1);
     }
-  </script>
+    $('userStatus').textContent = 'All episodes delivered to Telegram.';
+    $('generateBtn').disabled = false;
+    return;
+  }
+
+  // Real API mode
+  const jobIds = [];
+  for (const ep of episodes) {
+    const text = ep.area.value.trim();
+    if (!text) continue;
+    ep.badge.className = 'badge run';
+    ep.badge.textContent = 'Queued';
+    const res = await fetch(`${WORKER_URL}/api/jobs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ episode_name: ep.name, text, voice: selectedVoice })
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      ep.badge.className = 'badge fail';
+      ep.badge.textContent = 'Failed';
+      ep.log.textContent = out.error || 'Could not queue job';
+      continue;
+    }
+    ep.jobId = out.job_id;
+    jobIds.push(out.job_id);
+  }
+  if (jobIds.length) startPolling(jobIds);
+  else $('generateBtn').disabled = false;
+};
+
+function startPolling(jobIds) {
+  clearInterval(pollTimer);
+  const tick = async () => {
+    const res = await fetch(`${WORKER_URL}/api/jobs?ids=${jobIds.join(',')}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) return;
+    const { jobs = [] } = await res.json();
+    let active = 0;
+    for (const j of jobs) {
+      const ep = episodes.find(x => x.jobId === j.id);
+      if (!ep) continue;
+      ep.fill.style.width = `${j.progress}%`;
+      ep.log.textContent = `${j.log} (${j.completed_chunks}/${j.total_chunks} chunks · ${j.progress}%)`;
+      if (j.status === 'sent') {
+        ep.badge.className = 'badge done';
+        ep.badge.textContent = 'Sent';
+      } else if (j.status === 'failed') {
+        ep.badge.className = 'badge fail';
+        ep.badge.textContent = 'Failed';
+      } else {
+        active++;
+        ep.badge.className = 'badge run';
+        ep.badge.textContent = j.status === 'continuing' ? 'Continuing' : 'Processing';
+      }
+    }
+    $('statActive').textContent = active;
+    if (!active) {
+      clearInterval(pollTimer);
+      $('generateBtn').disabled = false;
+      $('userStatus').textContent = 'All episodes finished.';
+    }
+  };
+  tick();
+  pollTimer = setInterval(tick, 2500);
+}
+
+// Admin Actions
+$('saveUserBtn').onclick = () => {
+  $('admStatus').textContent = `Saved permissions & Telegram ID for ${$('admUserEmail').value}.`;
+};
+$('saveVoiceBtn').onclick = () => {
+  const id = $('vId').value.trim();
+  const label = $('vLabel').value.trim();
+  if (!id || !label) return;
+  voices.push({ id, label, active: $('vActive').checked, meta: 'Authorized' });
+  renderVoices();
+  $('admStatus').textContent = `Voice "${label}" saved.`;
+};
+$('saveKeyBtn').onclick = () => {
+  const label = $('kLabel').value.trim() || `Key #${keys.length + 1}`;
+  keys.push({ label, workers: Number($('kWorkers').value) || 1, active: $('kActive').checked, state: 'healthy' });
+  renderKeys();
+  $('admStatus').textContent = `Key "${label}" saved.`;
+};
+
+$('bulkAddKeysBtn').onclick = async () => {
+  const lines = $('kBulkKeys').value
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    $('admStatus').textContent = 'Please paste at least one API key.';
+    return;
+  }
+  const workers = Math.max(1, Math.min(8, Number($('kBulkWorkers').value) || 2));
+  const active = $('kBulkActive').checked;
+
+  if (DEMO_MODE) {
+    const seen = new Set(keys.map(k => k.secret).filter(Boolean));
+    let added = 0;
+    let skipped = 0;
+    for (const secret of lines) {
+      if (seen.has(secret)) {
+        skipped++;
+        continue;
+      }
+      seen.add(secret);
+      keys.push({
+        label: `Key · ...${secret.slice(-4)}`,
+        secret,
+        workers,
+        active,
+        state: active ? 'healthy' : 'disabled'
+      });
+      added++;
+    }
+    renderKeys();
+    $('kBulkKeys').value = '';
+    $('admStatus').textContent = `Bulk import done: ${added} added, ${skipped} duplicates skipped.`;
+    return;
+  }
+
+  try {
+    const res = await fetch(`${WORKER_URL}/api/admin/keys/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ keys_text: lines.join('\n'), workers_per_key: workers, active })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Bulk key import failed');
+    $('kBulkKeys').value = '';
+    $('admStatus').textContent = `Bulk import done: ${out.added ?? lines.length} added, ${out.skipped_duplicates ?? 0} duplicates skipped.`;
+  } catch (err) {
+    $('admStatus').textContent = err.message || 'Bulk key import failed';
+  }
+};
+
+$('applyAllWorkersBtn').onclick = async () => {
+  const workers = Math.max(1, Math.min(8, Number($('kBulkSetWorkers').value) || 2));
+
+  if (DEMO_MODE) {
+    keys = keys.map(k => ({ ...k, workers }));
+    renderKeys();
+    $('admStatus').textContent = `Updated all ${keys.length} keys to ${workers} workers/key.`;
+    return;
+  }
+
+  try {
+    const res = await fetch(`${WORKER_URL}/api/admin/keys/set-all-workers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ workers_per_key: workers })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Failed to update workers for all keys');
+    keys = keys.map(k => ({ ...k, workers }));
+    renderKeys();
+    $('admStatus').textContent = `Updated all keys to ${out.workers_per_key ?? workers} workers/key.`;
+  } catch (err) {
+    $('admStatus').textContent = err.message || 'Failed to update workers for all keys';
+  }
+};
+$('saveSettingsBtn').onclick = () => {
+  $('admStatus').textContent = `Settings saved (max workers: ${$('sMaxWorkers').value}, max chunks: ${$('sMaxChunks').value}).`;
+};
+</script>
 </body>
 </html>
