@@ -1,748 +1,398 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Audio Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  color-scheme:dark;
-  --bg:#08080c;
-  --surface:#121218;
-  --surface-2:#181822;
-  --line:#262632;
-  --ink:#f5f5f7;
-  --muted:#8e8ea0;
-  --accent-1:#6366f1;
-  --accent-2:#a855f7;
-  --accent-3:#c084fc;
-  --ok:#34d399;
-  --warn:#f59e0b;
-  --err:#f87171;
-  --grad:linear-gradient(90deg,#6366f1 0%,#8b5cf6 50%,#c084fc 100%);
-}
-*{box-sizing:border-box}
-body{
-  margin:0;
-  min-height:100vh;
-  background:
-    radial-gradient(circle at 80% 0%,rgba(139,92,246,.16),transparent 45%),
-    radial-gradient(circle at 10% 10%,rgba(99,102,241,.12),transparent 40%),
-    var(--bg);
-  color:var(--ink);
-  font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,sans-serif;
-  display:flex;
-  justify-content:center;
-  padding:20px 16px 36px;
-}
-main{width:100%;max-width:460px;display:flex;flex-direction:column}
-[hidden]{display:none !important}
-a{color:var(--accent-3);text-decoration:none}
-
-.topbar{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-bottom:24px;
-}
-.brand-icon{
-  width:42px;height:42px;border-radius:12px;
-  display:grid;place-items:center;
-  background:linear-gradient(135deg,#6366f1,#a855f7);
-  box-shadow:0 4px 20px rgba(139,92,246,.35);
-  flex:none;
-}
-.brand-name{font-size:19px;font-weight:700;letter-spacing:-.02em}
-.logout{
-  margin-left:auto;
-  width:auto;
-  padding:7px 12px;
-  font-size:12px;
-  font-weight:600;
-  background:var(--surface);
-  border:1px solid var(--line);
-  color:var(--ink);
-  border-radius:10px;
-  cursor:pointer;
-}
-
-h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.12}
-h2{margin:24px 0 12px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
-p.sub{margin:0 0 24px;color:var(--muted);font-size:14.5px}
-
-.tabs{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  background:#0d0d12;
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:4px;
-  margin-bottom:18px;
-  gap:4px;
-}
-.tabs button{
-  margin:0;padding:10px 8px;
-  border:0;border-radius:8px;
-  background:none;color:var(--muted);
-  font:500 13.5px inherit;
-  cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:6px;
-}
-.tabs button[aria-pressed=true]{background:#1b1b26;color:var(--ink);font-weight:600}
-
-label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 7px;color:#e4e4ec}
-.field{
-  display:flex;align-items:center;gap:10px;
-  background:var(--surface);border:1px solid var(--line);
-  border-radius:10px;padding:0 13px;color:var(--muted);
-}
-.field:focus-within{border-color:var(--accent-1)}
-.field input{border:0;background:none;padding:13px 0;min-width:0;outline:0;color:var(--ink);width:100%;font:inherit}
-.field button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;padding:4px}
-input,select,textarea{
-  width:100%;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:12px 13px;
-  color:var(--ink);
-  font:inherit;
-  outline:0;
-}
-input:focus,select:focus,textarea:focus{border-color:var(--accent-1)}
-textarea{min-height:110px;resize:vertical;font-size:13px;background:#0d0d12;margin-top:8px}
-
-button.primary{
-  width:100%;margin-top:18px;padding:14px;
-  border:0;border-radius:12px;
-  background:var(--grad);color:#fff;
-  font:600 15px inherit;cursor:pointer;
-  box-shadow:0 6px 24px rgba(139,92,246,.3);
-}
-button.primary:disabled{opacity:.5;cursor:not-allowed}
-
-.note{
-  margin-top:18px;padding:13px 14px;
-  border-radius:12px;background:rgba(24,24,34,.85);
-  border:1px solid var(--line);color:#b4b4c4;
-  font-size:13px;display:flex;gap:10px;align-items:flex-start;
-}
-
-.tg-banner{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:12px 14px;border-radius:12px;
-  background:rgba(99,102,241,.13);
-  border:1px solid rgba(139,92,246,.35);
-  margin-bottom:18px;font-size:12.5px;color:#e4e2f7;
-}
-.tg-banner a{
-  background:var(--grad);color:#fff;
-  padding:7px 12px;border-radius:8px;
-  font-weight:600;white-space:nowrap;font-size:12px;
-}
-
-.hero{
-  background:
-    radial-gradient(circle at 85% 0%,rgba(168,85,247,.28),transparent 55%),
-    radial-gradient(circle at 10% 100%,rgba(99,102,241,.18),transparent 50%),
-    #11111a;
-  border:1px solid rgba(139,92,246,.28);
-  border-radius:20px;
-  padding:20px;
-  margin-bottom:6px;
-}
-.eyebrow{font-size:12.5px;font-weight:600;color:#b7a6ff;margin-bottom:6px}
-.hero h1{font-size:26px;margin-bottom:8px}
-.hero p{margin:0 0 18px;color:#b4b4c4;font-size:13.5px;line-height:1.45}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{
-  background:rgba(12,12,20,.72);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:12px 10px;
-}
-.stat .num{font-size:22px;font-weight:700;line-height:1.1;margin-bottom:6px}
-.stat .lbl{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;line-height:1.2}
-.dot{width:7px;height:7px;border-radius:99px;flex:none}
-.dot.p{background:#a855f7}
-.dot.g{background:var(--ok)}
-.dot.o{background:var(--warn)}
-
-#epList{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
-.ep{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:13px 14px;
-}
-.ep-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
-.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#22222d;color:var(--muted);font-weight:600}
-.badge.run{background:rgba(168,85,247,.2);color:#d8b4fe}
-.badge.done{background:rgba(52,211,153,.15);color:var(--ok)}
-.badge.fail{background:rgba(248,113,113,.15);color:var(--err)}
-.bar{height:6px;background:#22222d;border-radius:99px;overflow:hidden;margin:9px 0 6px}
-.bar i{display:block;height:100%;width:0%;background:var(--grad);transition:width .25s ease}
-.log{font-size:12px;color:var(--muted)}
-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-summary{cursor:pointer;color:#b7a6ff;font-size:12px;font-weight:600}
-
-.voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.vcard{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:12px;
-  cursor:pointer;
-}
-.vcard.selected{border-color:var(--accent-2);background:#171525}
-.vcard .vbadge{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(52,211,153,.14);color:var(--ok);margin-bottom:6px;font-weight:600}
-.vcard .vname{font-size:13.5px;font-weight:600}
-.vcard .vmeta{font-size:11.5px;color:var(--muted);margin-top:2px}
-
-.adm-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
-.adm-item{
-  background:var(--surface);border:1px solid var(--line);
-  border-radius:10px;padding:10px 12px;font-size:12.5px;
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
-}
-.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:8px 0;color:#e4e4ec}
-.chk input{width:auto}
-
-.status{margin-top:12px;text-align:center;font-size:13px;color:var(--accent-3);min-height:18px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Dora Audio Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .brand { font-size: 1.25rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 0.875rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 110px; resize: vertical; font-family: inherit; }
+    button {
+      background: var(--accent-dark);
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent); color: #0f172a; }
+    button.secondary { background: #334155; color: var(--text); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    .hidden { display: none; }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+    .msg.ok { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--ok); color: #bbf7d0; }
+    .msg.err { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--err); color: #fecaca; }
+    .keys-list { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .keys-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #334155;
+      font-size: 0.78rem;
+      color: var(--accent);
+    }
+    a { color: var(--accent); }
+  </style>
 </head>
 <body>
-
-<main id="login">
-  <div class="topbar">
-    <div class="brand-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
-    </div>
-    <span class="brand-name">Audio Studio</span>
-  </div>
-
-  <h1>Welcome back</h1>
-  <p class="sub">Sign in To Browse and Create voice</p>
-
-  <div class="tabs">
-    <button type="button" data-role="user" aria-pressed="true">User</button>
-    <button type="button" data-role="admin" aria-pressed="false">Admin</button>
-  </div>
-
-  <form id="loginForm">
-    <label for="email">Email</label>
-    <div class="field">
-      <input id="email" type="email" value="creator@example.com" placeholder="you@example.com" required>
-    </div>
-
-    <label for="pass">Password</label>
-    <div class="field">
-      <input id="pass" type="password" value="demo1234" placeholder="Your password" required>
-      <button type="button" id="togglePass">Show</button>
-    </div>
-
-    <button class="primary" type="submit">Sign in</button>
-
-    <div class="note">
-      <span>Your account and Telegram ID are managed by the owner in the backend.</span>
-    </div>
-    <div id="loginErr" class="status" style="color:var(--err)"></div>
-  </form>
-</main>
-
-<main id="app" hidden>
-  <div class="topbar">
-    <div class="brand-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
-    </div>
-    <span class="brand-name">Audio Studio</span>
-    <button type="button" class="logout" onclick="logout()">Sign out</button>
-  </div>
-
-  <div class="tg-banner">
-    <span>Start <strong>@TeamDoraAudioStudio_BOT</strong> to receive MP3 files.</span>
-    <a href="https://t.me/TeamDoraAudioStudio_BOT?start=audiostudio" target="_blank" rel="noopener">Start Bot</a>
-  </div>
-
-  <section class="hero">
-    <div class="eyebrow">Your workspace</div>
-    <h1>Voice Studio</h1>
-    <p>Upload .txt scripts to generate studio-quality voiceovers. Audio files are delivered directly to your Telegram.</p>
-    <div class="stats">
-      <div class="stat">
-        <div class="num" id="statGenerated">12</div>
-        <div class="lbl"><span class="dot p"></span>Generated</div>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="brand">Team Dora Audio Studio</div>
+        <div class="sub">Telegram Bot: <a href="https://t.me/TeamDoraAudioStudio_BOT" target="_blank" rel="noopener">@TeamDoraAudioStudio_BOT</a></div>
       </div>
-      <div class="stat">
-        <div class="num" id="statActive">0</div>
-        <div class="lbl"><span class="dot g"></span>Active</div>
-      </div>
-      <div class="stat">
-        <div class="num" id="statQuota">28</div>
-        <div class="lbl"><span class="dot o"></span>Quota left</div>
+      <div id="userBar" class="hidden">
+        <span id="whoami" class="badge"></span>
+        <button id="logoutBtn" class="secondary" style="width:auto;margin:0 0 0 8px;padding:6px 12px;">Logout</button>
       </div>
     </div>
-  </section>
 
-  <h2>Authorized voices</h2>
-  <div class="voice-grid" id="voiceGrid"></div>
-
-  <h2>Episodes (.txt)</h2>
-  <input id="files" type="file" accept=".txt,text/plain" multiple>
-  <ul id="epList"></ul>
-
-  <button class="primary" id="generateBtn" type="button">Generate & Send to Telegram</button>
-  <div id="userStatus" class="status"></div>
-</main>
-
-<main id="admin" hidden>
-  <div class="topbar">
-    <div class="brand-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+    <!-- LOGIN CARD -->
+    <div id="loginCard" class="card">
+      <h2>Sign In</h2>
+      <form id="loginForm">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" placeholder="you@example.com" required />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter password" required />
+        <label for="loginRole">Login As</label>
+        <select id="loginRole">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit">Sign In</button>
+      </form>
+      <div id="loginMsg"></div>
     </div>
-    <span class="brand-name">Audio Studio Admin</span>
-    <button type="button" class="logout" onclick="logout()">Sign out</button>
+
+    <!-- APP SECTION -->
+    <div id="appSection" class="hidden">
+      <!-- EPISODE JOB CARD -->
+      <div class="card">
+        <h2>Create Audio Job</h2>
+        <form id="jobForm">
+          <div class="row">
+            <div>
+              <label for="episodeName">Episode Name</label>
+              <input id="episodeName" type="text" placeholder="Episode-01.txt" value="Episode-01.txt" />
+            </div>
+            <div>
+              <label for="voiceSelect">Voice Profile</label>
+              <select id="voiceSelect">
+                <option value="hindi_male">Hindi Male</option>
+                <option value="hindi_female">Hindi Female</option>
+                <option value="english_male">English Male</option>
+              </select>
+            </div>
+          </div>
+          <label for="episodeText">Script Text</label>
+          <textarea id="episodeText" placeholder="Paste episode text here..."></textarea>
+          <button type="submit">Queue Job</button>
+        </form>
+        <div id="jobMsg"></div>
+      </div>
+
+      <!-- ADMIN PANEL -->
+      <div id="adminSection" class="hidden">
+        <!-- ADD USER (EMAIL + PASSWORD) -->
+        <div class="card">
+          <h2>Admin: Add User (Email &amp; Password)</h2>
+          <form id="createUserForm">
+            <div class="row">
+              <div>
+                <label for="newUserEmail">Email</label>
+                <input id="newUserEmail" type="email" placeholder="member@example.com" required />
+              </div>
+              <div>
+                <label for="newUserPassword">Password (min 6 chars)</label>
+                <input id="newUserPassword" type="password" minlength="6" placeholder="Strong password" required />
+              </div>
+            </div>
+            <label for="newUserRole">Role</label>
+            <select id="newUserRole">
+              <option value="user">user</option>
+              <option value="admin">admin</option>
+            </select>
+            <button type="submit">Add User</button>
+          </form>
+          <div id="createUserMsg"></div>
+        </div>
+
+        <!-- BULK FISH AUDIO KEYS -->
+        <div class="card">
+          <h2>Admin: Bulk Fish Audio API Keys</h2>
+          <form id="bulkKeysForm">
+            <label for="keysText">API Keys (one per line)</label>
+            <textarea id="keysText" placeholder="sk-fish-key-1&#10;sk-fish-key-2"></textarea>
+            <div class="row">
+              <div>
+                <label for="workersPerKey">Workers Per Key (1–8)</label>
+                <input id="workersPerKey" type="number" min="1" max="8" value="2" />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit">Import Keys</button>
+              </div>
+            </div>
+          </form>
+          <div id="bulkKeysMsg"></div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+          <form id="massWorkersForm">
+            <div class="row">
+              <div>
+                <label for="allWorkersVal">Set Workers For All Keys (1–8)</label>
+                <input id="allWorkersVal" type="number" min="1" max="8" value="2" />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="secondary">Update All Workers</button>
+              </div>
+            </div>
+          </form>
+          <div id="massWorkersMsg"></div>
+          <div id="keysList" class="keys-list"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="tabs" id="admTabs" style="grid-template-columns:repeat(4,1fr)">
-    <button type="button" data-atab="users" aria-pressed="true">Users</button>
-    <button type="button" data-atab="voices" aria-pressed="false">Voices</button>
-    <button type="button" data-atab="keys" aria-pressed="false">Workers</button>
-    <button type="button" data-atab="settings" aria-pressed="false">System</button>
-  </div>
+  <script>
+    const WORKER_URL = "https://audiostudio.team-dora.workers.dev";
+    const DEMO_MODE = false;
 
-  <section id="atab-users">
-    <label for="admUserEmail">User Email</label>
-    <input id="admUserEmail" type="email" value="creator@example.com">
+    const $ = (id) => document.getElementById(id);
 
-    <label for="admTgId">Telegram User / Chat ID</label>
-    <input id="admTgId" type="text" placeholder="e.g. 1234567890">
-
-    <label for="admPlan">Membership Plan</label>
-    <select id="admPlan">
-      <option value="free">Free</option>
-      <option value="pro" selected>Pro</option>
-      <option value="creator">Creator</option>
-      <option value="custom">Custom</option>
-    </select>
-
-    <label for="admExpiry">Membership Expiry (UTC)</label>
-    <input id="admExpiry" type="datetime-local">
-
-    <label for="admEpLimit">Monthly Episode Limit</label>
-    <input id="admEpLimit" type="number" min="0" value="40">
-
-    <label for="admUserMaxChunks">Max Chunks Allowed Per Episode</label>
-    <input id="admUserMaxChunks" type="number" min="10" value="120">
-
-    <label class="chk"><input id="admActive" type="checkbox" checked> Account Active</label>
-    <label class="chk"><input id="admAllVoices" type="checkbox"> Allow All Voices</label>
-
-    <label>Allowed Voices (if not All Voices)</label>
-    <div id="admVoiceChecks" style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px"></div>
-
-    <button class="primary" type="button" id="saveUserBtn">Save User & Permissions</button>
-  </section>
-
-  <section id="atab-voices" hidden>
-    <label for="vId">Voice Reference ID (Fish Audio)</label>
-    <input id="vId" type="text" placeholder="reference_id">
-    <label for="vLabel">Display Name</label>
-    <input id="vLabel" type="text" placeholder="e.g. Hindi Male (Deep)">
-    <label class="chk"><input id="vActive" type="checkbox" checked> Voice Active</label>
-    <button class="primary" type="button" id="saveVoiceBtn">Add / Update Voice</button>
-    <ul class="adm-list" id="admVoiceList"></ul>
-  </section>
-
-  <section id="atab-keys" hidden>
-    <label for="kLabel">Key Label</label>
-    <input id="kLabel" type="text" placeholder="Friend Key #1">
-    <label for="kSecret">Fish Audio API Key</label>
-    <input id="kSecret" type="password" placeholder="sk_...">
-    <label for="kWorkers">Workers Per Key (Concurrency)</label>
-    <input id="kWorkers" type="number" min="1" max="8" value="2">
-    <label class="chk"><input id="kActive" type="checkbox" checked> Key Active</label>
-    <button class="primary" type="button" id="saveKeyBtn">Save Key & Workers</button>
-
-    <label for="kBulkKeys">Bulk Add Fish Audio Keys (one key per line)</label>
-    <textarea id="kBulkKeys" placeholder="sk_key_1&#10;sk_key_2&#10;sk_key_3"></textarea>
-    <label for="kBulkWorkers">Workers Per Key (Bulk Import)</label>
-    <input id="kBulkWorkers" type="number" min="1" max="8" value="2">
-    <label class="chk"><input id="kBulkActive" type="checkbox" checked> Bulk Keys Active</label>
-    <button class="primary" type="button" id="bulkAddKeysBtn">Bulk Add Keys</button>
-
-    <label for="kBulkSetWorkers">Set Workers For All Added Keys</label>
-    <input id="kBulkSetWorkers" type="number" min="1" max="8" value="2">
-    <button class="primary" type="button" id="applyAllWorkersBtn">Apply Workers To All Keys</button>
-
-    <ul class="adm-list" id="admKeyList"></ul>
-  </section>
-
-  <section id="atab-settings" hidden>
-    <label for="sMaxWorkers">Max Total Workers (Global Cap)</label>
-    <input id="sMaxWorkers" type="number" min="1" max="32" value="12">
-    <label for="sMaxChunks">Global Max Chunks Per Episode</label>
-    <input id="sMaxChunks" type="number" min="10" max="500" value="200">
-    <label for="sChunkSize">Default Chunk Size (chars)</label>
-    <input id="sChunkSize" type="number" min="150" max="2000" value="500">
-    <label for="sDeadThresh">Dead Key Auto-Purge Threshold (fails)</label>
-    <input id="sDeadThresh" type="number" min="1" max="20" value="5">
-    <label class="chk"><input id="sAutoPurge" type="checkbox" checked> Auto-Purge Dead Keys</label>
-    <label class="chk"><input id="sMaint" type="checkbox"> Maintenance Mode</label>
-    <button class="primary" type="button" id="saveSettingsBtn">Save System Settings</button>
-  </section>
-
-  <div id="admStatus" class="status" style="color:var(--ok)"></div>
-</main>
-
-<script>
-const DEMO_MODE = false;
-const WORKER_URL = 'https://audiostudio.team-dora.workers.dev';
-
-const $ = id => document.getElementById(id);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-let role = 'user';
-let token = '';
-let selectedVoice = 'hindi_male';
-let episodes = [];
-let pollTimer = null;
-
-let voices = [
-  { id: 'hindi_male', label: 'Hindi Male (Deep)', meta: 'Active · Storyteller', active: true },
-  { id: 'hindi_female', label: 'Hindi Female (Warm)', meta: 'Active · Narration', active: true }
-];
-let keys = [
-  { label: 'Primary Key #1', workers: 2, active: true, state: 'healthy' },
-  { label: 'Friend Key #2', workers: 3, active: true, state: 'healthy' }
-];
-
-document.querySelectorAll('[data-role]').forEach(btn => {
-  btn.onclick = () => {
-    role = btn.dataset.role;
-    document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === btn));
-  };
-});
-
-document.querySelectorAll('[data-atab]').forEach(btn => {
-  btn.onclick = () => {
-    const t = btn.dataset.atab;
-    document.querySelectorAll('[data-atab]').forEach(x => x.setAttribute('aria-pressed', x === btn));
-    ['users','voices','keys','settings'].forEach(name => $('atab-' + name).hidden = name !== t);
-  };
-});
-
-$('togglePass').onclick = () => {
-  const isPass = $('pass').type === 'password';
-  $('pass').type = isPass ? 'text' : 'password';
-  $('togglePass').textContent = isPass ? 'Hide' : 'Show';
-};
-
-function renderVoices() {
-  const grid = $('voiceGrid');
-  grid.replaceChildren();
-  const checks = $('admVoiceChecks');
-  checks.replaceChildren();
-  const list = $('admVoiceList');
-  list.replaceChildren();
-
-  voices.forEach(v => {
-    if (v.active) {
-      const card = document.createElement('div');
-      card.className = 'vcard' + (selectedVoice === v.id ? ' selected' : '');
-      card.innerHTML = `<span class="vbadge">Active</span><div class="vname">${v.label}</div><div class="vmeta">${v.meta || 'Authorized'}</div>`;
-      card.onclick = () => { selectedVoice = v.id; renderVoices(); };
-      grid.appendChild(card);
+    function showMsg(elId, text, type = "ok") {
+      const el = $(elId);
+      el.innerHTML = `<div class="msg ${type}">${text}</div>`;
     }
 
-    const lbl = document.createElement('label');
-    lbl.className = 'chk';
-    lbl.innerHTML = `<input type="checkbox" value="${v.id}" checked> ${v.label}`;
-    checks.appendChild(lbl);
-
-    const li = document.createElement('li');
-    li.className = 'adm-item';
-    li.innerHTML = `<span>${v.label} <small style="color:var(--muted)">(${v.id})</small></span><span class="badge ${v.active ? 'done' : 'fail'}">${v.active ? 'Active' : 'Off'}</span>`;
-    list.appendChild(li);
-  });
-}
-
-function renderKeys() {
-  const ul = $('admKeyList');
-  ul.replaceChildren();
-  keys.forEach(k => {
-    const li = document.createElement('li');
-    li.className = 'adm-item';
-    li.innerHTML = `<span>${k.label} · <strong>${k.workers}w/key</strong></span><span class="badge done">${k.state}</span>`;
-    ul.appendChild(li);
-  });
-}
-
-function addEpisode(name, text = '') {
-  const li = document.createElement('li');
-  li.className = 'ep';
-  li.innerHTML = `
-    <div class="ep-top"><span>${name}</span><span class="badge">Queued</span></div>
-    <div class="bar"><i></i></div>
-    <div class="log">Waiting to start</div>
-    <details>
-      <summary>Edit script</summary>
-      <textarea placeholder="Edit episode script here..."></textarea>
-    </details>
-  `;
-  const area = li.querySelector('textarea');
-  area.value = text;
-  $('epList').appendChild(li);
-  episodes.push({
-    name,
-    area,
-    badge: li.querySelector('.badge'),
-    fill: li.querySelector('.bar i'),
-    log: li.querySelector('.log'),
-    jobId: null
-  });
-}
-
-renderVoices();
-renderKeys();
-addEpisode('Episode_01.txt', 'It was midnight and the rain tapped softly against the window.');
-addEpisode('Episode_02.txt', 'When she opened the door the next morning, a sealed envelope lay on the step.');
-
-$('files').onchange = async e => {
-  $('epList').replaceChildren();
-  episodes = [];
-  for (const f of e.target.files) {
-    addEpisode(f.name, (await f.text()).trim());
-  }
-};
-
-$('loginForm').onsubmit = async e => {
-  e.preventDefault();
-  $('loginErr').textContent = '';
-
-  if (DEMO_MODE) {
-    $('login').hidden = true;
-    if (role === 'admin') $('admin').hidden = false;
-    else $('app').hidden = false;
-    return;
-  }
-
-  try {
-    const res = await fetch(`${WORKER_URL}/api/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('email').value, password: $('pass').value, role })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Sign in failed');
-    token = data.access_token;
-    $('login').hidden = true;
-    if (data.role === 'admin') $('admin').hidden = false;
-    else $('app').hidden = false;
-  } catch (err) {
-    $('loginErr').textContent = err.message || 'Sign in failed';
-  }
-};
-
-function logout() {
-  clearInterval(pollTimer);
-  token = '';
-  $('app').hidden = true;
-  $('admin').hidden = true;
-  $('login').hidden = false;
-}
-
-$('generateBtn').onclick = async () => {
-  if (!episodes.length) return;
-  $('generateBtn').disabled = true;
-  $('userStatus').textContent = '';
-
-  if (DEMO_MODE) {
-    $('statActive').textContent = episodes.length;
-    for (const ep of episodes) {
-      ep.badge.className = 'badge run';
-      ep.badge.textContent = 'Processing';
-      const total = 4;
-      for (let c = 1; c <= total; c++) {
-        const pct = c === total ? 95 : Math.floor((c / total) * 90);
-        ep.fill.style.width = pct + '%';
-        ep.log.textContent = `Chunks done: ${c}/${total} (${pct}%)`;
-        await sleep(400);
-      }
-      ep.fill.style.width = '100%';
-      ep.badge.className = 'badge done';
-      ep.badge.textContent = 'Sent';
-      ep.log.textContent = 'Delivered to Telegram';
-      $('statGenerated').textContent = Number($('statGenerated').textContent) + 1;
-      $('statQuota').textContent = Math.max(0, Number($('statQuota').textContent) - 1);
-      $('statActive').textContent = Math.max(0, Number($('statActive').textContent) - 1);
+    function getAuth() {
+      return {
+        token: localStorage.getItem("studio_token") || "",
+        email: localStorage.getItem("studio_email") || "",
+        role: localStorage.getItem("studio_role") || "user",
+      };
     }
-    $('userStatus').textContent = 'All episodes delivered to Telegram.';
-    $('generateBtn').disabled = false;
-    return;
-  }
 
-  const jobIds = [];
-  for (const ep of episodes) {
-    const text = ep.area.value.trim();
-    if (!text) continue;
-    ep.badge.className = 'badge run';
-    ep.badge.textContent = 'Queued';
-    const res = await fetch(`${WORKER_URL}/api/jobs`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ episode_name: ep.name, text, voice: selectedVoice })
-    });
-    const out = await res.json();
-    if (!res.ok) {
-      ep.badge.className = 'badge fail';
-      ep.badge.textContent = 'Failed';
-      ep.log.textContent = out.error || 'Could not queue job';
-      continue;
+    function setAuth(token, email, role) {
+      localStorage.setItem("studio_token", token);
+      localStorage.setItem("studio_email", email);
+      localStorage.setItem("studio_role", role);
     }
-    ep.jobId = out.job_id;
-    jobIds.push(out.job_id);
-  }
-  if (jobIds.length) startPolling(jobIds);
-  else $('generateBtn').disabled = false;
-};
 
-function startPolling(jobIds) {
-  clearInterval(pollTimer);
-  const tick = async () => {
-    const res = await fetch(`${WORKER_URL}/api/jobs?ids=${jobIds.join(',')}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!res.ok) return;
-    const { jobs = [] } = await res.json();
-    let active = 0;
-    for (const j of jobs) {
-      const ep = episodes.find(x => x.jobId === j.id);
-      if (!ep) continue;
-      ep.fill.style.width = `${j.progress}%`;
-      ep.log.textContent = `${j.log} (${j.completed_chunks}/${j.total_chunks} chunks · ${j.progress}%)`;
-      if (j.status === 'sent') {
-        ep.badge.className = 'badge done';
-        ep.badge.textContent = 'Sent';
-      } else if (j.status === 'failed') {
-        ep.badge.className = 'badge fail';
-        ep.badge.textContent = 'Failed';
-      } else {
-        active++;
-        ep.badge.className = 'badge run';
-        ep.badge.textContent = j.status === 'continuing' ? 'Continuing' : 'Processing';
-      }
+    function clearAuth() {
+      localStorage.removeItem("studio_token");
+      localStorage.removeItem("studio_email");
+      localStorage.removeItem("studio_role");
     }
-    $('statActive').textContent = active;
-    if (!active) {
-      clearInterval(pollTimer);
-      $('generateBtn').disabled = false;
-      $('userStatus').textContent = 'All episodes finished.';
-    }
-  };
-  tick();
-  pollTimer = setInterval(tick, 2500);
-}
 
-$('saveUserBtn').onclick = () => {
-  $('admStatus').textContent = `Saved permissions & Telegram ID for ${$('admUserEmail').value}.`;
-};
-$('saveVoiceBtn').onclick = () => {
-  const id = $('vId').value.trim();
-  const label = $('vLabel').value.trim();
-  if (!id || !label) return;
-  voices.push({ id, label, active: $('vActive').checked, meta: 'Authorized' });
-  renderVoices();
-  $('admStatus').textContent = `Voice "${label}" saved.`;
-};
-$('saveKeyBtn').onclick = () => {
-  const label = $('kLabel').value.trim() || `Key #${keys.length + 1}`;
-  keys.push({ label, workers: Number($('kWorkers').value) || 1, active: $('kActive').checked, state: 'healthy' });
-  renderKeys();
-  $('admStatus').textContent = `Key "${label}" saved.`;
-};
-
-$('bulkAddKeysBtn').onclick = async () => {
-  const lines = $('kBulkKeys').value
-    .split(/\r?\n/)
-    .map(s => s.trim())
-    .filter(Boolean);
-  if (!lines.length) {
-    $('admStatus').textContent = 'Please paste at least one API key.';
-    return;
-  }
-  const workers = Math.max(1, Math.min(8, Number($('kBulkWorkers').value) || 2));
-  const active = $('kBulkActive').checked;
-
-  if (DEMO_MODE) {
-    const seen = new Set(keys.map(k => k.secret).filter(Boolean));
-    let added = 0;
-    let skipped = 0;
-    for (const secret of lines) {
-      if (seen.has(secret)) {
-        skipped++;
-        continue;
-      }
-      seen.add(secret);
-      keys.push({
-        label: `Key · ...${secret.slice(-4)}`,
-        secret,
-        workers,
-        active,
-        state: active ? 'healthy' : 'disabled'
+    async function apiFetch(path, options = {}) {
+      const { token } = getAuth();
+      const base = DEMO_MODE ? "" : WORKER_URL;
+      const res = await fetch(`${base}${path}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(options.headers || {}),
+        },
       });
-      added++;
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
     }
-    renderKeys();
-    $('kBulkKeys').value = '';
-    $('admStatus').textContent = `Bulk import done: ${added} added, ${skipped} duplicates skipped.`;
-    return;
-  }
 
-  try {
-    const res = await fetch(`${WORKER_URL}/api/admin/keys/bulk`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ keys_text: lines.join('\n'), workers_per_key: workers, active })
+    async function refreshKeys() {
+      const { role } = getAuth();
+      if (role !== "admin") return;
+      const { ok, data } = await apiFetch("/api/admin/keys", { method: "GET" });
+      if (!ok || !Array.isArray(data.keys)) return;
+      const list = $("keysList");
+      if (!data.keys.length) {
+        list.innerHTML = "<p>No keys added yet.</p>";
+        return;
+      }
+      list.innerHTML = data.keys
+        .map(k => `<div class="keys-item"><span>${k.label}</span><span>${k.workers} workers · ${k.state}</span></div>`)
+        .join("");
+    }
+
+    function renderUI() {
+      const { token, email, role } = getAuth();
+      if (token) {
+        $("loginCard").classList.add("hidden");
+        $("appSection").classList.remove("hidden");
+        $("userBar").classList.remove("hidden");
+        $("whoami").textContent = `${email} (${role})`;
+        if (role === "admin") {
+          $("adminSection").classList.remove("hidden");
+          refreshKeys();
+        } else {
+          $("adminSection").classList.add("hidden");
+        }
+      } else {
+        $("loginCard").classList.remove("hidden");
+        $("appSection").classList.add("hidden");
+        $("userBar").classList.add("hidden");
+      }
+    }
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("loginEmail").value.trim();
+      const password = $("loginPassword").value;
+      const role = $("loginRole").value;
+      const { ok, data } = await apiFetch("/api/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password, role }),
+      });
+      if (!ok) {
+        showMsg("loginMsg", data.error || "Login failed", "err");
+        return;
+      }
+      setAuth(data.access_token, data.email, data.role);
+      showMsg("loginMsg", "Signed in!", "ok");
+      renderUI();
     });
-    const out = await res.json();
-    if (!res.ok) throw new Error(out.error || 'Bulk key import failed');
-    $('kBulkKeys').value = '';
-    $('admStatus').textContent = `Bulk import done: ${out.added ?? lines.length} added, ${out.skipped_duplicates ?? 0} duplicates skipped.`;
-  } catch (err) {
-    $('admStatus').textContent = err.message || 'Bulk key import failed';
-  }
-};
 
-$('applyAllWorkersBtn').onclick = async () => {
-  const workers = Math.max(1, Math.min(8, Number($('kBulkSetWorkers').value) || 2));
-
-  if (DEMO_MODE) {
-    keys = keys.map(k => ({ ...k, workers }));
-    renderKeys();
-    $('admStatus').textContent = `Updated all ${keys.length} keys to ${workers} workers/key.`;
-    return;
-  }
-
-  try {
-    const res = await fetch(`${WORKER_URL}/api/admin/keys/set-all-workers`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ workers_per_key: workers })
+    $("logoutBtn").addEventListener("click", () => {
+      clearAuth();
+      renderUI();
     });
-    const out = await res.json();
-    if (!res.ok) throw new Error(out.error || 'Failed to update workers for all keys');
-    keys = keys.map(k => ({ ...k, workers }));
-    renderKeys();
-    $('admStatus').textContent = `Updated all keys to ${out.workers_per_key ?? workers} workers/key.`;
-  } catch (err) {
-    $('admStatus').textContent = err.message || 'Failed to update workers for all keys';
-  }
-};
-$('saveSettingsBtn').onclick = () => {
-  $('admStatus').textContent = `Settings saved (max workers: ${$('sMaxWorkers').value}, max chunks: ${$('sMaxChunks').value}).`;
-};
-</script>
+
+    $("jobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { ok, data } = await apiFetch("/api/jobs", {
+        method: "POST",
+        body: JSON.stringify({
+          episode_name: $("episodeName").value.trim(),
+          voice: $("voiceSelect").value,
+          text: $("episodeText").value.trim(),
+        }),
+      });
+      if (!ok) {
+        showMsg("jobMsg", data.error || "Failed to queue job", "err");
+        return;
+      }
+      showMsg("jobMsg", `Queued: ${data.job_id} (${data.status})`, "ok");
+    });
+
+    $("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { ok, data } = await apiFetch("/api/admin/users", {
+        method: "POST",
+        body: JSON.stringify({
+          email: $("newUserEmail").value.trim(),
+          password: $("newUserPassword").value,
+          role: $("newUserRole").value,
+        }),
+      });
+      if (!ok) {
+        showMsg("createUserMsg", data.error || "Failed to create user", "err");
+        return;
+      }
+      showMsg("createUserMsg", `User created: ${data.email} (${data.role})`, "ok");
+      $("createUserForm").reset();
+    });
+
+    $("bulkKeysForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { ok, data } = await apiFetch("/api/admin/keys/bulk", {
+        method: "POST",
+        body: JSON.stringify({
+          keys_text: $("keysText").value,
+          workers_per_key: Number($("workersPerKey").value) || 2,
+          active: true,
+        }),
+      });
+      if (!ok) {
+        showMsg("bulkKeysMsg", data.error || "Import failed", "err");
+        return;
+      }
+      showMsg("bulkKeysMsg", `Added ${data.added}, skipped ${data.skipped_duplicates}. Total: ${data.total_keys}`, "ok");
+      $("keysText").value = "";
+      refreshKeys();
+    });
+
+    $("massWorkersForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { ok, data } = await apiFetch("/api/admin/keys/set-all-workers", {
+        method: "POST",
+        body: JSON.stringify({
+          workers_per_key: Number($("allWorkersVal").value) || 2,
+        }),
+      });
+      if (!ok) {
+        showMsg("massWorkersMsg", data.error || "Update failed", "err");
+        return;
+      }
+      showMsg("massWorkersMsg", `Updated ${data.updated_count} keys to ${data.workers_per_key} workers.`, "ok");
+      refreshKeys();
+    });
+
+    renderUI();
+  </script>
 </body>
 </html>
